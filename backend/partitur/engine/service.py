@@ -1,4 +1,4 @@
-"""Gemeinsamer Einstiegspunkt für CLI und API: Eingaben finden, Modell bauen, cachen."""
+"""Shared entry point for CLI and API: find inputs, build the model, cache."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def keybr_store(*, rebuild: bool = False) -> KeybrStore:
 
 
 def keybr_chars_recent(n: int = 1000) -> list[dict[str, object]] | None:
-    """Zeichenstatistik der letzten n Matrix-Sessions, falls keybr-Daten vorliegen."""
+    """Character statistics of the last n matrix sessions, if keybr data is available."""
     from .keybr import Filter, KeybrError
 
     try:
@@ -99,11 +99,11 @@ def run_analysis(
     return _ANALYSIS_CACHE[key]
 
 
-# --------------------------------------------------------------------------- Tippdaten
+# --------------------------------------------------------------------------- Typing data
 
 
 def typing_report(last_n: int = 1000) -> dict[str, object] | None:
-    """Heatmap, Schwachstellen und Tap-Dance-Effekt (Sweep-Ära); None ohne keybr-Daten."""
+    """Heatmap, weaknesses and tap-dance effect (Sweep era); None without keybr data."""
     from .keybr import KeybrError
     from .typing import default_filters, heatmap, td_effect, weaknesses
 
@@ -115,8 +115,8 @@ def typing_report(last_n: int = 1000) -> dict[str, object] | None:
     f, base = default_filters(last_n)
     return {
         "heatmap": heatmap(store, model, f),
-        "schwachstellen": weaknesses(store, model, f),
-        "td_effekt": td_effect(store, model, f, base),
+        "weaknesses": weaknesses(store, model, f),
+        "td_effect": td_effect(store, model, f, base),
     }
 
 
@@ -129,7 +129,7 @@ def write_bundle(
     vil_path: Path | None = None,
     graph: bool = False,
 ) -> dict[str, object]:
-    """report.json + summary.md nach data/analysis schreiben."""
+    """Writes report.json + summary.md to data/analysis."""
     import json
 
     from .analysis import generation_graph
@@ -140,7 +140,7 @@ def write_bundle(
     report = dict(run_analysis(host, mix, vil_path))
     typing = typing_report()
     if typing:
-        report["tippdaten"] = typing
+        report["typing"] = typing
     if graph:
         wanted: set[str] = set()
         for f in report["completeness"].values():  # type: ignore[attr-defined]
@@ -158,7 +158,7 @@ def write_bundle(
     return report
 
 
-# --------------------------------------------------------------------------- Vorschläge
+# --------------------------------------------------------------------------- Proposals
 
 _SIM_CACHE: dict[tuple[object, ...], dict[str, object]] = {}
 
@@ -169,7 +169,7 @@ def _proposal_file(pid: str) -> Path:
         cand = Path(pid)
         if cand.exists():
             return cand
-        raise FileNotFoundError(f"Vorschlag {pid} nicht gefunden ({p})")
+        raise FileNotFoundError(f"Proposal {pid} not found ({p})")
     return p
 
 
@@ -220,20 +220,20 @@ def proposals_overview(
             "id": p.id,
             "title": p.data["title"],
             "category": p.data["category"],
-            "status": st.get("status", "neu"),
-            "status_geaendert": st.get("geaendert"),
+            "status": st.get("status", "new"),
+            "status_changed_at": st.get("changed_at"),
             "file": p.path.name if p.path else None,
             "mtime": p.path.stat().st_mtime if p.path else None,
         }
         if simulate_all:
             try:
                 sim = simulate_proposal(p.id, host, mix)
-                mixk = sim["kennzahlen"]["mix"]  # type: ignore[index]
-                item["gueltig"] = sim["gueltig"]
+                mixk = sim["metrics"]["mix"]  # type: ignore[index]
+                item["valid"] = sim["valid"]
                 item["summary"] = sim["summary"]
-                item["kosten_delta"] = mixk["kosten_pro_zeichen"]["delta"]
+                item["cost_delta"] = mixk["cost_per_char"]["delta"]
             except Exception as e:
-                item["fehler"] = str(e)
+                item["error"] = str(e)
         out.append(item)
     return {"proposals": out, "errors": errors}  # type: ignore[dict-item]
 
@@ -249,7 +249,7 @@ def accepted_proposals() -> list[object]:
         return []
     props, _ = list_proposals(folder)
     state = load_state(folder)
-    return [p for p in props if state.get(p.id, {}).get("status") == "angenommen"]
+    return [p for p in props if state.get(p.id, {}).get("status") == "accepted"]
 
 
 def export_accepted(

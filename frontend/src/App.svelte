@@ -17,7 +17,7 @@
   let layout = $state<Layout | null>(null);
   let keybr = $state<KeybrSummary | null>(null);
   let error = $state<string | null>(null);
-  // Ansicht und Layer stehen im URL-Hash (#grid, #layer/7, #data), damit Links funktionieren.
+  // View and layer live in the URL hash (#grid, #layer/7, #data) so links work.
   function parseHash(): { view: View; layer: number } {
     const [v, n] = location.hash.replace(/^#/, "").split("/");
     const view: View = VIEWS.includes(v as View) ? (v as View) : "grid";
@@ -29,10 +29,10 @@
   let selected = $state<KeyData | null>(null);
   let showEmpty = $state(false);
 
-  // Tasten, die den Layer `n` aktivieren (MO/LT/Tap-Dance-Hold/Tap-Hold/DF …)
+  // Keys that activate layer `n` (MO/LT/tap-dance hold/tap-hold/DF …)
   type Trig = { label: string; mode: string; src: number; row: number; col: number };
   function triggersFor(n: number): Trig[] {
-    // L0 ist der Default-Layer: immer aktiv, kein Trigger (DF(0) auf L5 ist nur der Rückweg)
+    // L0 is the default layer: always active, no trigger (DF(0) on L5 is only the way back)
     if (!layout || n === 0) return [];
     const out: Trig[] = [];
     for (const l of layout.layers) {
@@ -50,12 +50,12 @@
               : s.label;
           const lock = ["DF", "TO", "TG"].includes(s.layer_op ?? "");
           const mode = lock
-            ? "rastet ein"
+            ? "locks"
             : s.state === "tap_hold"
-              ? "tap+halten"
+              ? "tap+hold"
               : s.state === "double_tap"
-                ? "2× tippen"
-                : "halten";
+                ? "double-tap"
+                : "hold";
           out.push({ label: name, mode, src: l.index, row: k.row, col: k.col });
         }
       }
@@ -65,7 +65,7 @@
   const currentTriggers = $derived(triggersFor(current));
   const toMap = (ts: Trig[]) => Object.fromEntries(ts.map((t) => [`${t.row},${t.col}`, t]));
   const triggerMap = $derived(toMap(currentTriggers));
-  // Für die Übersicht: Trigger aller Layer
+  // For the overview: triggers of all layers
   const allTriggerMaps = $derived(
     layout ? layout.layers.map((l) => toMap(triggersFor(l.index))) : [],
   );
@@ -123,20 +123,20 @@
     </div>
   </div>
 
-  <nav class="tabs" aria-label="Ansicht">
-    <button class:active={view === "grid"} onclick={() => (view = "grid")}>Alle Layer</button>
-    <button class:active={view === "layer"} onclick={() => (view = "layer")}>Einzeln</button>
-    <button class:active={view === "analysis"} onclick={() => (view = "analysis")}>Analyse</button>
-    <button class:active={view === "typing"} onclick={() => (view = "typing")}>Tippdaten</button>
+  <nav class="tabs" aria-label="View">
+    <button class:active={view === "grid"} onclick={() => (view = "grid")}>All layers</button>
+    <button class:active={view === "layer"} onclick={() => (view = "layer")}>Single</button>
+    <button class:active={view === "analysis"} onclick={() => (view = "analysis")}>Analysis</button>
+    <button class:active={view === "typing"} onclick={() => (view = "typing")}>Typing data</button>
     <button class:active={view === "proposals"} onclick={() => (view = "proposals")}
-      >Vorschläge</button
+      >Proposals</button
     >
-    <button class:active={view === "data"} onclick={() => (view = "data")}>Datei</button>
+    <button class:active={view === "data"} onclick={() => (view = "data")}>File</button>
   </nav>
 
   <div class="controls">
     <label>
-      Host-Layout
+      Host layout
       <select bind:value={host}>
         {#each hosts as h (h.id)}
           <option value={h.id}>{h.id} – {h.name}</option>
@@ -145,9 +145,9 @@
       </select>
     </label>
     {#if keybr}
-      <div class="keybr" title="keybr: Sessions gesamt / im Sweep-Filter (en-colemak-dh-matrix)">
-        keybr: {keybr.total_sessions.toLocaleString("de-DE")} Sessions ·
-        {keybr.filtered.sessions.toLocaleString("de-DE")} Matrix · ⌀
+      <div class="keybr" title="keybr: sessions total / in the Sweep filter (en-colemak-dh-matrix)">
+        keybr: {keybr.total_sessions.toLocaleString("en")} sessions ·
+        {keybr.filtered.sessions.toLocaleString("en")} matrix · ⌀
         {keybr.filtered.avg_wpm.toFixed(1)} WPM
       </div>
     {/if}
@@ -158,15 +158,15 @@
   {#if error}
     <div class="error-box">{error}</div>
   {:else if !layout}
-    <p class="muted">Lade Layout …</p>
+    <p class="muted">Loading layout …</p>
   {:else if view === "grid"}
     <div class="legend muted small">
-      <span><i class="sw td"></i>Tap-Dance</span>
-      <span><i class="sw lt"></i>Layer-/Mod-Tap</span>
-      <span><i class="dot"></i>Tottaste ({layout.host.xkb})</span>
+      <span><i class="sw td"></i>Tap dance</span>
+      <span><i class="sw lt"></i>Layer-/mod-tap</span>
+      <span><i class="dot"></i>Dead key ({layout.host.xkb})</span>
       <span><i class="sw trns"></i>transparent</span>
-      <span><i class="sw trig"></i>zum Aktivieren gedrückt</span>
-      <span>unten: Hold · TH = Tap-Hold · DT = Double-Tap</span>
+      <span><i class="sw trig"></i>pressed to activate</span>
+      <span>bottom: hold · TH = tap-hold · DT = double-tap</span>
     </div>
     <div class="layer-grid">
       {#each usedLayers as l (l.index)}
@@ -186,14 +186,14 @@
     </div>
     <details class="empty-layers">
       <summary
-        >{emptyLayers.length} leere Layer ({emptyLayers
+        >{emptyLayers.length} empty layers ({emptyLayers
           .map((l) => `L${l.index}`)
           .join(", ")})</summary
       >
       <div class="layer-grid">
         {#each emptyLayers as l (l.index)}
           <div class="layer-card static">
-            <h2 style="--hue: {layerHue(l.index)}"><span class="chip">L{l.index}</span> leer</h2>
+            <h2 style="--hue: {layerHue(l.index)}"><span class="chip">L{l.index}</span> empty</h2>
             <Keyboard layer={l} phys={layout.keyboard.keys} compact />
           </div>
         {/each}
@@ -212,11 +212,11 @@
           }}
         >
           L{l.index}
-          <span class="small">{LAYER_NAMES[l.index] ?? (l.empty ? "leer" : "")}</span>
+          <span class="small">{LAYER_NAMES[l.index] ?? (l.empty ? "empty" : "")}</span>
         </button>
       {/each}
       <label class="small muted toggle">
-        <input type="checkbox" bind:checked={showEmpty} /> leere zeigen
+        <input type="checkbox" bind:checked={showEmpty} /> show empty
       </label>
     </nav>
     <div class="single">
@@ -230,15 +230,15 @@
         />
         <p class="trig-info small">
           {#if current === 0}
-            Basis-Layer – immer aktiv.
+            Base layer – always active.
           {:else if currentTriggers.length}
             <span class="trig-swatch"></span>
-            Aktivierung:
+            Activation:
             {currentTriggers
-              .map((t) => `${t.label} ${t.mode}${t.src !== 0 ? ` (auf L${t.src})` : ""}`)
-              .join(" · oder ")}
+              .map((t) => `${t.label} ${t.mode}${t.src !== 0 ? ` (on L${t.src})` : ""}`)
+              .join(" · or ")}
           {:else}
-            Kein Zugang – dieser Layer ist nicht erreichbar.
+            No access – this layer is not reachable.
           {/if}
         </p>
       </div>
@@ -251,7 +251,7 @@
         />
       {:else}
         <aside class="hint muted">
-          Taste anklicken für Details (alle Tap-Dance-Zustände, Keycode, Finger).
+          Click a key for details (all tap-dance states, keycode, finger).
         </aside>
       {/if}
     </div>

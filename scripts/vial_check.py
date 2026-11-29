@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Prüft eine .vil mit dem Keycode-Parser von vial-gui (so wie Vial sie beim Laden liest).
+"""Checks a .vil with the keycode parser of vial-gui (the way Vial reads it on load).
 
-Lädt die Keycode-Module von vial-gui (GPL-2.0) in einer festen Version nach
-``data/cache/vial-gui/`` – sie werden nicht ins Repo übernommen. Läuft auf dem Host:
+Downloads the keycode modules of vial-gui (GPL-2.0) in a fixed version to
+``data/cache/vial-gui/`` – they are not added to the repo. Runs on the host:
 
     uv run --no-project --with simpleeval python scripts/vial_check.py data/export/X.vil
 
-Exit-Code 0 = alle Keycodes werden von Vial verstanden.
+Exit code 0 = Vial understands all keycodes.
 """
 
 from __future__ import annotations
@@ -83,7 +83,7 @@ def main() -> int:
     vil = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 
     class KeyboardStub:
-        """Was vial-gui beim Verbinden vom Keyboard erfährt – hier aus der .vil abgeleitet."""
+        """What vial-gui learns from the keyboard on connect – derived from the .vil here."""
 
         vial_protocol = vil.get("vial_protocol", 6)
         layers = len(vil["layout"])
@@ -91,10 +91,10 @@ def main() -> int:
         tap_dance_count = len(vil.get("tap_dance", []))
         custom_keycodes = None
         midi = None
-        # Cadence-Firmware (rules.mk): REPEAT_KEY ja, CAPS_WORD/LAYER_LOCK nein
+        # Cadence firmware (rules.mk): REPEAT_KEY yes, CAPS_WORD/LAYER_LOCK no
         supported_features: ClassVar[set[str]] = {"repeat_key"}
 
-    # Wie in vial-gui nach dem Verbinden: Layer-, Macro- und Tap-Dance-Keycodes erzeugen
+    # As in vial-gui after connecting: create layer, macro and tap-dance keycodes
     recreate_keyboard_keycodes(KeyboardStub())
     bad = []
     normalized = {}
@@ -106,21 +106,21 @@ def main() -> int:
             bad.append((where, kc, f"{type(e).__name__}: {e}"))
             continue
         if code == 0 and kc not in ("KC_NO", "XXXXXXX"):
-            bad.append((where, kc, "wird zu 0 (KC_NO)"))
+            bad.append((where, kc, "becomes 0 (KC_NO)"))
             continue
         back = Keycode.serialize(code)
         if back != kc:
             normalized[kc] = back
     print(
-        f"{sys.argv[1]}: {len(items)} Keycodes geprüft (vial-gui {VIAL_GUI_COMMIT[:7]}, "
-        f"Protokoll {Keycode.protocol}, {KeyboardStub.layers} Layer, "
-        f"{KeyboardStub.macro_count} Macros, {KeyboardStub.tap_dance_count} Tap-Dances)"
+        f"{sys.argv[1]}: {len(items)} keycodes checked (vial-gui {VIAL_GUI_COMMIT[:7]}, "
+        f"protocol {Keycode.protocol}, {KeyboardStub.layers} layers, "
+        f"{KeyboardStub.macro_count} macros, {KeyboardStub.tap_dance_count} tap dances)"
     )
     for kc, back in sorted(normalized.items()):
-        print(f"  Hinweis: {kc} speichert Vial als {back}")
+        print(f"  Note: Vial stores {kc} as {back}")
     for where, kc, why in bad:
-        print(f"  FEHLER {where}: {kc!r} – {why}")
-    print("OK – Vial versteht alle Keycodes" if not bad else f"{len(bad)} Fehler")
+        print(f"  ERROR {where}: {kc!r} – {why}")
+    print("OK – Vial understands all keycodes" if not bad else f"{len(bad)} errors")
     return 1 if bad else 0
 
 

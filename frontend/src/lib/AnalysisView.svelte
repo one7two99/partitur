@@ -30,7 +30,7 @@
   let loading = $state(false);
   let mix = $state({ de: 40, en: 30, shell: 30 });
 
-  // Debounce für die Mix-Regler
+  // Debounce for the mix sliders
   let timer: ReturnType<typeof setTimeout> | undefined;
   $effect(() => {
     const m = { ...mix };
@@ -51,45 +51,45 @@
 
   // ---------------------------------------------------------------- Findings
   let sevFilter = $state<Record<Severity, boolean>>({ error: true, warn: true, info: true });
-  let catFilter = $state("alle");
+  let catFilter = $state("all");
   let onlyHyp = $state(false);
   let openFinding = $state<string | null>(null);
   const categories = $derived(
-    report ? ["alle", ...new Set(report.findings.map((f) => f.category))] : ["alle"],
+    report ? ["all", ...new Set(report.findings.map((f) => f.category))] : ["all"],
   );
   const visible = $derived(
     (report?.findings ?? []).filter(
       (f) =>
         sevFilter[f.severity] &&
-        (catFilter === "alle" || f.category === catFilter) &&
+        (catFilter === "all" || f.category === catFilter) &&
         (!onlyHyp || f.hypothesis),
     ),
   );
-  const SEV_LABEL: Record<Severity, string> = { error: "Fehler", warn: "Warnung", info: "Hinweis" };
+  const SEV_LABEL: Record<Severity, string> = { error: "Error", warn: "Warning", info: "Note" };
   const CAT_LABEL: Record<string, string> = {
-    reachability: "Erreichbarkeit",
-    completeness: "Vollständigkeit",
-    conflict: "Konflikt",
-    latency: "Latenz",
-    ergonomics: "Ergonomie",
-    resources: "Ressourcen",
-    host: "Host/Tottasten",
-    rule: "Regel",
-    redundancy: "Doppelbelegung",
+    reachability: "Reachability",
+    completeness: "Completeness",
+    conflict: "Conflict",
+    latency: "Latency",
+    ergonomics: "Ergonomics",
+    resources: "Resources",
+    host: "Host/dead keys",
+    rule: "Rule",
+    redundancy: "Duplicate assignment",
   };
 
   function findingKeys(f: Finding) {
     return f.positions.map((p) => ({ ...p, role: "finding" }));
   }
 
-  // ---------------------------------------------------------------- Vollständigkeit
+  // ---------------------------------------------------------------- Completeness
   type CSec = "de" | "en" | "functions" | "shortcuts";
   let csec = $state<CSec>("de");
   let onlyProblems = $state(false);
   let openItem = $state<string | null>(null);
   let wayIdx = $state(0);
   const INLINE_ALTS = 2;
-  const STATUS_LABEL = { covered: "bequem", cumbersome: "umständlich", missing: "fehlt" };
+  const STATUS_LABEL = { covered: "comfortable", cumbersome: "cumbersome", missing: "missing" };
   const section = $derived<CompletenessSection | null>(report ? report.completeness[csec] : null);
   const items = $derived(
     (section?.items ?? []).filter((i) => !onlyProblems || i.status !== "covered"),
@@ -99,45 +99,49 @@
     return i.label ?? i.id ?? "?";
   }
 
-  // ---------------------------------------------------------------- Kennzahlen
+  // ---------------------------------------------------------------- Metrics
   const PROFILE_LABEL: Record<string, string> = {
-    de: "Deutsch",
-    en: "Englisch",
-    shell: "Shell/Code",
-    mix: "Mischung",
+    de: "German",
+    en: "English",
+    shell: "Shell/code",
+    mix: "Mix",
   };
   const METRIC_ROWS: { key: keyof Metrics; label: string; fmt: (v: number) => string }[] = [
-    { key: "kosten_pro_zeichen", label: "Kosten pro Zeichen", fmt: (v) => v.toFixed(2) },
+    { key: "cost_per_char", label: "Cost per character", fmt: (v) => v.toFixed(2) },
     {
-      key: "layer_zugriffe_pro_1000",
-      label: "Layer-Zugriffe / 1000 Zeichen",
+      key: "layer_accesses_per_1000",
+      label: "Layer accesses / 1000 chars",
       fmt: (v) => v.toFixed(0),
     },
     {
-      key: "layer_wechsel_pro_1000",
-      label: "Layer-Wechsel / 1000 Zeichen",
+      key: "layer_switches_per_1000",
+      label: "Layer switches / 1000 chars",
       fmt: (v) => v.toFixed(0),
     },
-    { key: "modifier_pro_1000", label: "Modifier / 1000 Zeichen", fmt: (v) => v.toFixed(0) },
+    { key: "modifiers_per_1000", label: "Modifiers / 1000 chars", fmt: (v) => v.toFixed(0) },
     {
-      key: "tottasten_aufloesungen_pro_1000",
-      label: "Tottasten-Auflösungen / 1000",
+      key: "dead_key_resolutions_per_1000",
+      label: "Dead-key resolutions / 1000",
       fmt: (v) => v.toFixed(1),
     },
     {
-      key: "same_finger_bigramme",
-      label: "Same-Finger-Bigramme",
+      key: "same_finger_bigrams",
+      label: "Same-finger bigrams",
       fmt: (v) => (100 * v).toFixed(2) + " %",
     },
-    { key: "handwechselrate", label: "Handwechselrate", fmt: (v) => (100 * v).toFixed(1) + " %" },
+    {
+      key: "hand_alternation_rate",
+      label: "Hand alternation rate",
+      fmt: (v) => (100 * v).toFixed(1) + " %",
+    },
   ];
   const FINGERS = ["pinky", "ring", "middle", "index", "thumb"];
   const FINGER_SHORT: Record<string, string> = {
-    pinky: "Kl",
+    pinky: "Pi",
     ring: "Ri",
     middle: "Mi",
-    index: "Ze",
-    thumb: "Da",
+    index: "In",
+    thumb: "Th",
   };
   const fingerOrder = [
     ...FINGERS.map((f) => `L-${f}`),
@@ -147,7 +151,7 @@
 
 <section class="analysis">
   <div class="bar">
-    <nav class="subtabs" aria-label="Analyse">
+    <nav class="subtabs" aria-label="Analysis">
       <button class:active={tab === "findings"} onclick={() => (tab = "findings")}>
         Findings
         {#if report}
@@ -157,13 +161,13 @@
         {/if}
       </button>
       <button class:active={tab === "completeness"} onclick={() => (tab = "completeness")}
-        >Vollständigkeit</button
+        >Completeness</button
       >
-      <button class:active={tab === "metrics"} onclick={() => (tab = "metrics")}>Kennzahlen</button>
-      <button class:active={tab === "nav"} onclick={() => (tab = "nav")}>Layer-Navigation</button>
-      <button class:active={tab === "rules"} onclick={() => (tab = "rules")}>Regeln</button>
+      <button class:active={tab === "metrics"} onclick={() => (tab = "metrics")}>Metrics</button>
+      <button class:active={tab === "nav"} onclick={() => (tab = "nav")}>Layer navigation</button>
+      <button class:active={tab === "rules"} onclick={() => (tab = "rules")}>Rules</button>
     </nav>
-    <div class="mix" title="Gewichtung der Häufigkeitsmodelle für die Kennzahlen">
+    <div class="mix" title="Weighting of the frequency models for the metrics">
       {#each ["de", "en", "shell"] as const as k (k)}
         <label>
           {PROFILE_LABEL[k]}
@@ -171,14 +175,14 @@
           <span class="num">{mix[k]}</span>
         </label>
       {/each}
-      {#if loading}<span class="muted small">rechne …</span>{/if}
+      {#if loading}<span class="muted small">computing …</span>{/if}
     </div>
   </div>
 
   {#if error}
     <div class="error-box">{error}</div>
   {:else if !report}
-    <p class="muted">Analyse läuft …</p>
+    <p class="muted">Running analysis …</p>
   {:else if tab === "findings"}
     <div class="filters">
       {#each ["error", "warn", "info"] as const as s (s)}
@@ -188,11 +192,11 @@
       {/each}
       <select bind:value={catFilter}>
         {#each categories as c (c)}<option value={c}
-            >{c === "alle" ? "alle Kategorien" : (CAT_LABEL[c] ?? c)}</option
+            >{c === "all" ? "all categories" : (CAT_LABEL[c] ?? c)}</option
           >{/each}
       </select>
-      <label><input type="checkbox" bind:checked={onlyHyp} /> nur Anhang-B-Hypothesen</label>
-      <span class="muted small">{visible.length} von {report.findings.length}</span>
+      <label><input type="checkbox" bind:checked={onlyHyp} /> only appendix B hypotheses</label>
+      <span class="muted small">{visible.length} of {report.findings.length}</span>
     </div>
     <ul class="findings">
       {#each visible as f (f.id)}
@@ -212,7 +216,7 @@
                 <LayerHighlights {layout} keys={findingKeys(f)} />
               {/if}
               <details>
-                <summary class="small muted">Evidenz</summary>
+                <summary class="small muted">Evidence</summary>
                 <pre>{JSON.stringify(f.evidence, null, 2)}</pre>
               </details>
             </div>
@@ -231,18 +235,18 @@
             >{/if}{#if s.missing}<span class="cnt err">{s.missing}</span>{/if}
         </button>
       {/each}
-      <label><input type="checkbox" bind:checked={onlyProblems} /> nur Probleme</label>
+      <label><input type="checkbox" bind:checked={onlyProblems} /> only problems</label>
     </div>
     <p class="muted small">
-      bequem = Kosten ≤ 5 und höchstens 2 gehaltene Tasten · Kosten in Effort-Einheiten
-      (Home-Row-Zeigefinger-Tap = 1.0)
+      comfortable = cost ≤ 5 and at most 2 held keys · cost in effort units (home-row index finger
+      tap = 1.0)
     </p>
     <table class="comp">
       <thead>
         <tr>
-          <th></th><th>Gruppe</th><th>Status</th><th class="num">Kosten</th>
-          <th class="num" title="Anzahl verschiedener Wege (Layer-Zugang, Taste, Zustand)">Wege</th>
-          <th>Wege (günstigster zuerst)</th>
+          <th></th><th>Group</th><th>Status</th><th class="num">Cost</th>
+          <th class="num" title="Number of distinct ways (layer access, key, state)">Ways</th>
+          <th>Ways (cheapest first)</th>
         </tr>
       </thead>
       <tbody>
@@ -268,16 +272,16 @@
               {#if i.best}
                 <div>
                   {i.best.steps.join(" · ")}
-                  {#if i.best.flags.includes("tottaste")}<span class="flag">Tottaste</span>{/if}
+                  {#if i.best.flags.includes("dead_key")}<span class="flag">dead key</span>{/if}
                 </div>
                 {#each shown as a, n (n)}
                   <div class="alt">
-                    oder {a.steps.join(" · ")} <span class="muted">({a.cost.toFixed(1)})</span>
-                    {#if a.flags.includes("tottaste")}<span class="flag">Tottaste</span>{/if}
+                    or {a.steps.join(" · ")} <span class="muted">({a.cost.toFixed(1)})</span>
+                    {#if a.flags.includes("dead_key")}<span class="flag">dead key</span>{/if}
                   </div>
                 {/each}
-                {#if more > 0}<div class="alt muted">+ {more} weitere</div>{/if}
-              {:else}<span class="err-text">kein Weg</span>{/if}
+                {#if more > 0}<div class="alt muted">+ {more} more</div>{/if}
+              {:else}<span class="err-text">no way</span>{/if}
             </td>
           </tr>
           {#if openItem === key && i.best}
@@ -293,12 +297,12 @@
                         onclick={(e) => {
                           e.stopPropagation();
                           wayIdx = n;
-                        }}>{n === 0 ? "günstigster" : `Weg ${n + 1}`} ({a.cost.toFixed(1)})</button
+                        }}>{n === 0 ? "cheapest" : `Way ${n + 1}`} ({a.cost.toFixed(1)})</button
                       >
                     {/each}
                     {#if (i.ways_total ?? 0) > ways.length}
                       <span class="muted small"
-                        >{(i.ways_total ?? 0) - ways.length} teurere nicht aufgeführt</span
+                        >{(i.ways_total ?? 0) - ways.length} more expensive not listed</span
                       >
                     {/if}
                   </div>
@@ -306,13 +310,13 @@
                 <p class="small">{w.steps.join(" · ")}</p>
                 <LayerHighlights {layout} keys={w.keys} />
                 <p class="small muted">
-                  Kosten {w.cost.toFixed(2)}: {Object.entries(w.breakdown)
+                  Cost {w.cost.toFixed(2)}: {Object.entries(w.breakdown)
                     .map(([k, v]) => `${k} ${v}`)
                     .join(" + ")}
                 </p>
                 <p class="legend small">
-                  <span class="lg trigger">Layer-Trigger</span><span class="lg mod">Modifier</span
-                  ><span class="lg final">Zieltaste</span>
+                  <span class="lg trigger">Layer trigger</span><span class="lg mod">Modifier</span
+                  ><span class="lg final">Target key</span>
                 </p>
               </td>
             </tr>
@@ -321,14 +325,14 @@
       </tbody>
     </table>
     <p class="muted small">
-      Wege = verschiedene Kombinationen aus Layer-Zugang, Taste und Tap-Dance-Zustand. Gibt es für
-      einen Modifier mehrere Quellen (z. B. Shift über T oder N), zählt die günstigste.
+      Ways = distinct combinations of layer access, key and tap-dance state. If a modifier has
+      several sources (e.g. Shift via T or N), the cheapest one counts.
     </p>
   {:else if tab === "metrics"}
     <p class="muted small">
-      Gewichtung: {Object.entries(report.mix)
+      Weighting: {Object.entries(report.mix)
         .map(([k, v]) => `${PROFILE_LABEL[k]} ${Math.round(v * 100)} %`)
-        .join(" · ")} · jeweils der günstigste Weg pro Zeichen · Quellen: docs/data-sources.md
+        .join(" · ")} · cheapest way per character in each case · sources: docs/data-sources.md
     </p>
     <table class="metrics">
       <thead>
@@ -349,17 +353,17 @@
           </tr>
         {/each}
         <tr>
-          <td>Nicht abgedeckt (Zielzeichensatz)</td>
+          <td>Not covered (target charset)</td>
           {#each ["de", "en", "shell", "mix"] as const as p (p)}
-            <td class="num">{(100 * report.metrics[p].abdeckung.fehlend).toFixed(3)} %</td>
+            <td class="num">{(100 * report.metrics[p].coverage.missing).toFixed(3)} %</td>
           {/each}
         </tr>
       </tbody>
     </table>
-    <h3>Last pro Finger (Mischung)</h3>
+    <h3>Finger load (mix)</h3>
     <div class="fingers">
       {#each fingerOrder as f (f)}
-        {@const v = report.metrics.mix.fingerlast[f] ?? 0}
+        {@const v = report.metrics.mix.finger_load[f] ?? 0}
         <div class="fcol" title="{f}: {(100 * v).toFixed(1)} %">
           <div class="fbar" style="height: {Math.min(100, v * 400)}%"></div>
           <span class="small">{(100 * v).toFixed(0)}</span>
@@ -369,18 +373,17 @@
     </div>
   {:else if tab === "nav"}
     <p class="muted small">
-      Pfeile: Zugang durch Halten (durchgezogen) bzw. Einrasten (gestrichelt), mit Trigger-Taste und
-      Hand.
+      Arrows: access by holding (solid) or locking (dashed), with trigger key and hand.
     </p>
     <div class="navbox"><NavGraph nav={report.navigation} /></div>
   {:else}
-    <h3>Designregeln</h3>
+    <h3>Design rules</h3>
     <ul class="rules">
       {#each report.rules as r (r.id)}
         <li class:fail={!r.passed}>
           <span>{r.passed ? "✓" : "✗"}</span>
           {r.title}
-          {#if r.locked}<span class="lock" title="gesperrt">🔒</span>{/if}
+          {#if r.locked}<span class="lock" title="locked">🔒</span>{/if}
           {#if r.violations.length}<div class="small err-text">{r.violations.join("; ")}</div>{/if}
         </li>
       {/each}
@@ -391,7 +394,7 @@
         <li>
           <span class="muted small">{c.kind}</span>
           {c.title}
-          {#if c.locked}<span class="lock" title="gesperrt">🔒</span>{/if}
+          {#if c.locked}<span class="lock" title="locked">🔒</span>{/if}
         </li>
       {/each}
     </ul>

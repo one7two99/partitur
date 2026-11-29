@@ -1,16 +1,16 @@
 import type { KeyData, Output, Slot, SlotState } from "./types";
 
 export const LAYER_NAMES: Record<number, string> = {
-  0: "Basis",
-  1: "Umlaute",
-  2: "Symbole",
-  3: "Zahlen",
+  0: "Base",
+  1: "Umlauts",
+  2: "Symbols",
+  3: "Numbers",
   4: "Navigation",
-  5: "Maus",
-  6: "F-Tasten/Media",
+  5: "Mouse",
+  6: "F keys/Media",
   7: "Code & CLI",
-  8: "Fenster",
-  9: "Klammern",
+  8: "Windows",
+  9: "Brackets",
   10: "Edit",
   11: "System",
 };
@@ -23,35 +23,35 @@ export const STATE_LABEL: Record<SlotState, string> = {
 };
 
 export const KIND_LABEL: Record<string, string> = {
-  basic: "Normale Taste",
-  tapdance: "Tap-Dance",
+  basic: "Plain key",
+  tapdance: "Tap dance",
   layertap: "Layer-Tap (LT)",
   modtap: "Mod-Tap (MT)",
-  layer: "Layer-Taste",
+  layer: "Layer key",
   macro: "Macro",
   transparent: "Transparent (KC_TRNS)",
-  none: "Keine Funktion (KC_NO)",
-  other: "Sonderfunktion",
+  none: "No function (KC_NO)",
+  other: "Special function",
 };
 
 const FINGER: Record<string, string> = {
-  pinky: "kleiner Finger",
-  ring: "Ringfinger",
-  middle: "Mittelfinger",
-  index: "Zeigefinger",
-  thumb: "Daumen",
+  pinky: "pinky",
+  ring: "ring finger",
+  middle: "middle finger",
+  index: "index finger",
+  thumb: "thumb",
 };
 const ROW: Record<string, string> = {
-  top: "obere Reihe",
-  home: "Home-Row",
-  bottom: "untere Reihe",
-  thumb: "Daumenreihe",
+  top: "top row",
+  home: "home row",
+  bottom: "bottom row",
+  thumb: "thumb row",
 };
 
 export const fingerLabel = (f: string) => FINGER[f] ?? f;
 export const rowLabel = (r: string) => ROW[r] ?? r;
 
-// Gut unterscheidbare Farbtöne für die Layer (hsl-Hue).
+// Easily distinguishable hues for the layers (hsl hue).
 const LAYER_HUES = [215, 35, 350, 140, 195, 280, 20, 165, 55, 305, 0, 250, 90, 120, 180, 330];
 export const layerHue = (n: number) => LAYER_HUES[n % LAYER_HUES.length];
 
@@ -59,7 +59,7 @@ export function slot(key: KeyData, state: SlotState): Slot | undefined {
   return key.slots.find((s) => s.state === state);
 }
 
-/** Anzeigetext einer Ausgabe; Leerzeichen sichtbar machen. */
+/** Display text of an output; makes a space visible. */
 export function show(o: Output | undefined): string {
   if (!o) return "";
   if (o.kind === "char" && o.text === " ") return "Space";
@@ -74,7 +74,7 @@ const MOD_SYMBOL: [RegExp, string][] = [
   [/Gui\+/g, "◆"],
 ];
 
-/** Kompakte Tastenbeschriftung: Shortcuts mit Modifier-Symbolen (⌃ ⇧ ⌥ ◆). */
+/** Compact key label: shortcuts with modifier symbols (⌃ ⇧ ⌥ ◆). */
 export function keyLabel(o: Output | undefined): string {
   const s = show(o);
   if (o?.kind !== "shortcut") return s;
@@ -84,17 +84,17 @@ export function keyLabel(o: Output | undefined): string {
 export function describeOutput(o: Output): string {
   switch (o.kind) {
     case "char":
-      return `Zeichen ${JSON.stringify(o.text)}`;
+      return `Character ${JSON.stringify(o.text)}`;
     case "dead":
-      return `Tottaste ${o.dead} – Literal erst mit Folgezeichen (+Space = ${o.text})`;
+      return `Dead key ${o.dead} – literal only with a following character (+Space = ${o.text})`;
     case "layer":
       return `Layer ${o.layer} (${o.layer_op})`;
     case "macro":
-      return `Macro M${o.macro}: ${JSON.stringify(o.label)}${o.uncertain ? " (unsicher)" : ""}`;
+      return `Macro M${o.macro}: ${JSON.stringify(o.label)}${o.uncertain ? " (uncertain)" : ""}`;
     case "modifier":
       return `Modifier ${o.label}`;
     case "shortcut":
-      return `Tastenkombination ${o.label}`;
+      return `Shortcut ${o.label}`;
     default:
       return o.detail ? `${o.label} (${o.detail})` : o.label;
   }

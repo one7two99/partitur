@@ -1,23 +1,23 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://partitur.local/schemas/proposal.schema.json",
-  "title": "Partitur-Optimierungsvorschlag",
-  "description": "Ein Vorschlag von Claude Code. Das Tool wendet ihn auf eine Kopie der .vil an und rechnet alle Kennzahlen und Findings neu (partitur simulate). Dateien liegen in data/proposals/<id>.json.",
+  "title": "Partitur optimization proposal",
+  "description": "A proposal by Claude Code. The tool applies it to a copy of the .vil and recomputes all metrics and findings (partitur simulate). Files live in data/proposals/<id>.json.",
   "type": "object",
   "required": ["id", "title", "category", "rationale", "changes", "expected_effect", "risk"],
   "additionalProperties": false,
   "properties": {
-    "id": {"type": "string", "pattern": "^P-[0-9]{3,}$", "description": "Eindeutig, z. B. P-001"},
+    "id": {"type": "string", "pattern": "^P-[0-9]{3,}$", "description": "Unique, e.g. P-001"},
     "title": {"type": "string", "minLength": 5, "maxLength": 120},
     "category": {"enum": ["reachability", "completeness", "ergonomics", "conflict", "latency"]},
-    "rationale": {"type": "string", "description": "Begründung mit Bezug auf Findings/Kennzahlen"},
+    "rationale": {"type": "string", "description": "Rationale with reference to findings/metrics"},
     "addresses": {
       "type": "array", "items": {"type": "string"},
-      "description": "IDs der Findings, die der Vorschlag adressiert (optional)"
+      "description": "IDs of the findings the proposal addresses (optional)"
     },
     "changes": {
       "type": "array",
-      "description": "Tastenänderungen. 'from' muss dem aktuellen Keycode entsprechen.",
+      "description": "Key changes. 'from' must match the current keycode.",
       "items": {
         "type": "object",
         "required": ["layer", "row", "col", "from", "to"],
@@ -59,7 +59,7 @@
           "value": {
             "type": "array",
             "items": {"type": "array", "minItems": 1},
-            "description": "Vial-Macro-Aktionen: [\"text\", \"…\"], [\"tap\", kc…], [\"down\", kc…], [\"up\", kc…], [\"delay\", ms]"
+            "description": "Vial macro actions: [\"text\", \"…\"], [\"tap\", kc…], [\"down\", kc…], [\"up\", kc…], [\"delay\", ms]"
           }
         }
       }
@@ -74,14 +74,14 @@
           "index": {"type": "integer", "minimum": 0, "maximum": 31},
           "value": {
             "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "string"},
-            "description": "[k1, k2, k3, k4, output] – Keycodes wie auf L0 belegt (z. B. TD(2)), unbenutzte = KC_NO"
+            "description": "[k1, k2, k3, k4, output] – keycodes as assigned on L0 (e.g. TD(2)), unused = KC_NO"
           }
         }
       }
     },
     "expected_effect": {"type": "string"},
     "risk": {"type": "string"},
-    "author": {"type": "string", "description": "z. B. Claude Code"},
-    "created": {"type": "string", "description": "ISO-Datum"}
+    "author": {"type": "string", "description": "e.g. Claude Code"},
+    "created": {"type": "string", "description": "ISO date"}
   }
 }

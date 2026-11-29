@@ -15,7 +15,7 @@ def test_shape_and_counts() -> None:
     assert (v.num_layers, v.rows, v.cols) == (16, 8, 5)
     assert len(v.tap_dances) == 64 and len(v.macros) == 32
     assert len(v.combos) == 32 and len(v.key_overrides) == 32
-    assert v.layout[0][3][2] == -1  # Daumenzeile hat nur 2 Tasten
+    assert v.layout[0][3][2] == -1  # thumb row has only 2 keys
 
 
 def test_round_trip_byte_identical() -> None:
@@ -55,5 +55,5 @@ def test_bad_tap_dance_entry() -> None:
 def test_bad_json(tmp_path: Path) -> None:
     p = tmp_path / "x.vil"
     p.write_text("{nope")
-    with pytest.raises(VilError, match="kein gültiges JSON"):
+    with pytest.raises(VilError, match="not valid JSON"):
         load_vil(p)

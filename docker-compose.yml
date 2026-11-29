@@ -3,11 +3,11 @@ services:
     build: .
     image: partitur:0.1.0
     container_name: partitur
-    # Läuft mit der UID/GID des Host-Users, damit Dateien in ./data dir gehören.
-    # Andere IDs bei Bedarf über PARTITUR_UID/PARTITUR_GID (z. B. in .env).
+    # Runs with the UID/GID of the host user so that files in ./data belong to you.
+    # Other IDs via PARTITUR_UID/PARTITUR_GID if needed (e.g. in .env).
     user: "${PARTITUR_UID:-1000}:${PARTITUR_GID:-1000}"
     ports:
-      - "127.0.0.1:8090:8000" # nur lokal erreichbar
+      - "127.0.0.1:8090:8000" # reachable locally only
     volumes:
       - ./data:/data
     read_only: true

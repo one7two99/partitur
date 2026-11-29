@@ -1,7 +1,7 @@
-"""Keycode -> Ausgabe unter einem Host-Layout, inkl. Tottasten und Macro-Simulation.
+"""Keycode -> output under a host layout, incl. dead keys and macro simulation.
 
-Vial-Keycodes sind US-HID-Keycodes. Welches Zeichen entsteht, entscheidet das
-Tastaturlayout des Betriebssystems (hier als :class:`HostProfile` modelliert).
+Vial keycodes are US HID keycodes. Which character is produced is decided by the
+keyboard layout of the operating system (modelled here as :class:`HostProfile`).
 """
 
 from __future__ import annotations
@@ -62,23 +62,23 @@ WHITESPACE_LABEL = {" ": "Space", "\t": "Tab", "\n": "Enter"}
 
 @dataclass(frozen=True)
 class Output:
-    """Was ein einzelner Tastendruck bewirkt.
+    """What a single key press does.
 
     kind: char | dead | function | modifier | shortcut | layer | macro | mouse | media |
           firmware | none | transparent | unknown | tapdance
     """
 
     kind: str
-    label: str  # kurze Anzeige für die Taste
-    text: str = ""  # erzeugter Text (char/macro) bzw. Literal einer Tottaste mit Space
-    detail: str = ""  # Langform für Tooltips
-    dead: str | None = None  # Name der Tottaste
+    label: str  # short display label for the key
+    text: str = ""  # produced text (char/macro) or literal of a dead key with Space
+    detail: str = ""  # long form for tooltips
+    dead: str | None = None  # name of the dead key
     mods: frozenset[str] = frozenset()
     layer: int | None = None
     layer_op: str | None = None
     macro: int | None = None
     uncertain: bool = False
-    key: str | None = None  # Basis-Keycode (kanonischer Name), falls es einer ist
+    key: str | None = None  # basic keycode (canonical name), if it is one
 
     def to_json(self) -> dict[str, object]:
         d: dict[str, object] = {"kind": self.kind, "label": self.label}
@@ -98,7 +98,7 @@ def _char_label(c: str) -> str:
 
 
 def _level(host: HostProfile, mods: frozenset[str]) -> tuple[int, frozenset[str]]:
-    """Host-Ebene (0–3) und die Modifier, die *nicht* in die Ebene eingehen."""
+    """Host level (0–3) and the modifiers that do *not* go into the level."""
     shift = bool(mods & SHIFT_MODS)
     altgr = host.level3_key is not None and host.level3_key in mods
     rest = mods - SHIFT_MODS
@@ -115,7 +115,7 @@ def emit_basic(key: BasicDef, mods: frozenset[str], host: HostProfile) -> Output
     level, rest = _level(host, mods)
     levels = host.keys.get(key.xkb) if key.xkb else None
 
-    if rest:  # Ctrl/Alt/GUI dabei -> Shortcut
+    if rest:  # Ctrl/Alt/GUI involved -> shortcut
         if key.category == "letter":
             base = key.label.upper()
         elif levels and isinstance(levels[0], str):
@@ -135,14 +135,14 @@ def emit_basic(key: BasicDef, mods: frozenset[str], host: HostProfile) -> Output
                 lit,
                 text=lit,
                 dead=v["dead"],
-                detail=f"Tottaste {v['dead']} (+Space = {lit})",
+                detail=f"dead key {v['dead']} (+Space = {lit})",
                 mods=mods,
                 key=key.name,
             )
         if isinstance(v, str):
             return Output("char", _char_label(v), text=v, mods=mods, key=key.name)
         return Output(
-            "none", "", detail=f"{key.name}: keine Belegung auf Ebene {level}", key=key.name
+            "none", "", detail=f"{key.name}: no assignment on level {level}", key=key.name
         )
 
     kind = {"mouse": "mouse", "media": "media"}.get(key.category, "function")
@@ -170,7 +170,7 @@ def describe(
     held: frozenset[str] = frozenset(),
     macros: list[list[MacroStep]] | None = None,
 ) -> Output:
-    """Ausgabe einer Aktion beim *Tippen* (für LT/MT: der Tap-Anteil)."""
+    """Output of an action when *tapped* (for LT/MT: the tap part)."""
     if action is None or isinstance(action, NoKey):
         return Output("none", "")
     if isinstance(action, Transparent):
@@ -225,11 +225,11 @@ def describe(
         )
     if isinstance(action, Unknown):
         return Output("unknown", f"?{action.raw}", detail=action.reason)
-    return Output("unknown", f"?{action.raw}", detail="nicht modelliert")
+    return Output("unknown", f"?{action.raw}", detail="not modelled")
 
 
 def hold_output(action: Action, host: HostProfile) -> Output | None:
-    """Hold-Anteil von LT/MT als eigene Ausgabe."""
+    """Hold part of LT/MT as a separate output."""
     if isinstance(action, LayerTap):
         return Output(
             "layer",
@@ -247,7 +247,7 @@ def hold_output(action: Action, host: HostProfile) -> Output | None:
 
 
 def _build_ascii_table() -> dict[str, tuple[BasicDef, bool]]:
-    """ASCII -> (Basis-Keycode, Shift) wie QMKs send_string (US-Layout)."""
+    """ASCII -> (basic keycode, Shift) like QMK's send_string (US layout)."""
     us = load_host("us")
     table: dict[str, tuple[BasicDef, bool]] = {}
     for b in BASIC:
@@ -280,7 +280,7 @@ def ascii_table() -> dict[str, tuple[BasicDef, bool]]:
 @dataclass
 class TypingResult:
     text: str = ""
-    tokens: list[str] = field(default_factory=list)  # Text und Funktionssymbole (z. B. ←)
+    tokens: list[str] = field(default_factory=list)  # text and function symbols (e.g. ←)
     pending_dead: str | None = None
     uncertain: bool = False
     notes: list[str] = field(default_factory=list)
@@ -291,7 +291,7 @@ class TypingResult:
 
 
 class Typist:
-    """Simuliert eine Tastenfolge am Host inkl. Tottasten-Komposition."""
+    """Simulates a key sequence on the host incl. dead-key composition."""
 
     def __init__(self, host: HostProfile):
         self.host = host
@@ -308,8 +308,8 @@ class Typist:
             lit = (dk.space if dk else None) or DEAD_SYMBOL.get(self.res.pending_dead, "?")
             self.res.uncertain = True
             self.res.notes.append(
-                f"Tottaste {self.res.pending_dead} vor {reason} – Verhalten "
-                "hängt von der Eingabemethode ab"
+                f"dead key {self.res.pending_dead} before {reason} – behaviour "
+                "depends on the input method"
             )
             self._emit_text(lit)
             self.res.pending_dead = None
@@ -328,8 +328,8 @@ class Typist:
                     lit = (dk.space if dk else None) or "?"
                     self.res.uncertain = True
                     self.res.notes.append(
-                        f"Tottaste {self.res.pending_dead} + {c!r}: keine Komposition – "
-                        "Ergebnis hängt von der Eingabemethode ab"
+                        f"dead key {self.res.pending_dead} + {c!r}: no composition – "
+                        "result depends on the input method"
                     )
                     self._emit_text(lit + c)
                 self.res.pending_dead = None
@@ -343,7 +343,7 @@ class Typist:
                     self._emit_text(composed)
                     self.res.pending_dead = None
                     return
-                self._flush_dead("einer weiteren Tottaste")
+                self._flush_dead("another dead key")
             self.res.pending_dead = out.dead
         elif out.kind in ("function", "shortcut", "media", "mouse"):
             self._flush_dead(out.label)
@@ -372,7 +372,7 @@ class Typist:
         table = ascii_table()
         for ch in s:
             if ch not in table:
-                self.res.notes.append(f"send_string: {ch!r} nicht im ASCII-Bereich")
+                self.res.notes.append(f"send_string: {ch!r} not in the ASCII range")
                 self.res.uncertain = True
                 continue
             key, shift = table[ch]
@@ -397,9 +397,9 @@ def simulate_macro(steps: list[MacroStep], host: HostProfile) -> TypingResult:
         elif st.kind in ("delay", "beep"):
             continue
         else:
-            t.res.notes.append(f"unbekannte Macro-Aktion {st.kind!r}")
+            t.res.notes.append(f"unknown macro action {st.kind!r}")
             t.res.uncertain = True
     if t.res.pending_dead:
-        t.res.notes.append(f"endet mit offener Tottaste {t.res.pending_dead}")
+        t.res.notes.append(f"ends with a pending dead key {t.res.pending_dead}")
         t.res.uncertain = True
     return t.res

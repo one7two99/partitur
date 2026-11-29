@@ -1,14 +1,14 @@
-# Funktionen, die eine vollständige Tastatur bieten muss.
-# keys: einer der Keycodes genügt. mods: Modifier-Taste (L/R getrennt).
+# Functions a complete keyboard must provide.
+# keys: any one of the keycodes is sufficient. mods: modifier key (L/R separately).
 id: functions
-name: Funktionen
+name: Functions
 items:
-  - {id: esc, label: Esc, group: Bearbeiten, keys: [KC_ESCAPE]}
-  - {id: tab, label: Tab, group: Bearbeiten, keys: [KC_TAB]}
-  - {id: enter, label: Enter, group: Bearbeiten, keys: [KC_ENTER, KC_KP_ENTER]}
-  - {id: bksp, label: Backspace, group: Bearbeiten, keys: [KC_BACKSPACE]}
-  - {id: del, label: Delete, group: Bearbeiten, keys: [KC_DELETE]}
-  - {id: ins, label: Insert, group: Bearbeiten, keys: [KC_INSERT]}
+  - {id: esc, label: Esc, group: Editing, keys: [KC_ESCAPE]}
+  - {id: tab, label: Tab, group: Editing, keys: [KC_TAB]}
+  - {id: enter, label: Enter, group: Editing, keys: [KC_ENTER, KC_KP_ENTER]}
+  - {id: bksp, label: Backspace, group: Editing, keys: [KC_BACKSPACE]}
+  - {id: del, label: Delete, group: Editing, keys: [KC_DELETE]}
+  - {id: ins, label: Insert, group: Editing, keys: [KC_INSERT]}
   - {id: left, label: ←, group: Navigation, keys: [KC_LEFT]}
   - {id: down, label: ↓, group: Navigation, keys: [KC_DOWN]}
   - {id: up, label: ↑, group: Navigation, keys: [KC_UP]}
@@ -17,45 +17,45 @@ items:
   - {id: end, label: End, group: Navigation, keys: [KC_END]}
   - {id: pgup, label: PgUp, group: Navigation, keys: [KC_PAGE_UP]}
   - {id: pgdn, label: PgDn, group: Navigation, keys: [KC_PAGE_DOWN]}
-  - {id: f1, label: F1, group: F-Tasten, keys: [KC_F1]}
-  - {id: f2, label: F2, group: F-Tasten, keys: [KC_F2]}
-  - {id: f3, label: F3, group: F-Tasten, keys: [KC_F3]}
-  - {id: f4, label: F4, group: F-Tasten, keys: [KC_F4]}
-  - {id: f5, label: F5, group: F-Tasten, keys: [KC_F5]}
-  - {id: f6, label: F6, group: F-Tasten, keys: [KC_F6]}
-  - {id: f7, label: F7, group: F-Tasten, keys: [KC_F7]}
-  - {id: f8, label: F8, group: F-Tasten, keys: [KC_F8]}
-  - {id: f9, label: F9, group: F-Tasten, keys: [KC_F9]}
-  - {id: f10, label: F10, group: F-Tasten, keys: [KC_F10]}
-  - {id: f11, label: F11, group: F-Tasten, keys: [KC_F11]}
-  - {id: f12, label: F12, group: F-Tasten, keys: [KC_F12]}
+  - {id: f1, label: F1, group: F keys, keys: [KC_F1]}
+  - {id: f2, label: F2, group: F keys, keys: [KC_F2]}
+  - {id: f3, label: F3, group: F keys, keys: [KC_F3]}
+  - {id: f4, label: F4, group: F keys, keys: [KC_F4]}
+  - {id: f5, label: F5, group: F keys, keys: [KC_F5]}
+  - {id: f6, label: F6, group: F keys, keys: [KC_F6]}
+  - {id: f7, label: F7, group: F keys, keys: [KC_F7]}
+  - {id: f8, label: F8, group: F keys, keys: [KC_F8]}
+  - {id: f9, label: F9, group: F keys, keys: [KC_F9]}
+  - {id: f10, label: F10, group: F keys, keys: [KC_F10]}
+  - {id: f11, label: F11, group: F keys, keys: [KC_F11]}
+  - {id: f12, label: F12, group: F keys, keys: [KC_F12]}
   - {id: prtsc, label: PrintScreen, group: System, keys: [KC_PRINT_SCREEN]}
-  - {id: menu, label: Menü, group: System, keys: [KC_APPLICATION]}
+  - {id: menu, label: Menu, group: System, keys: [KC_APPLICATION]}
   - {id: caps, label: Caps Lock / Caps Word, group: System, keys: [KC_CAPS_LOCK, QK_CAPS_WORD_TOGGLE]}
   - {id: scrlk, label: Scroll Lock, group: System, keys: [KC_SCROLL_LOCK]}
   - {id: pause, label: Pause, group: System, keys: [KC_PAUSE]}
-  - {id: lctl, label: Ctrl links, group: Modifier, mods: [LCTL]}
-  - {id: rctl, label: Ctrl rechts, group: Modifier, mods: [RCTL]}
-  - {id: lsft, label: Shift links, group: Modifier, mods: [LSFT]}
-  - {id: rsft, label: Shift rechts, group: Modifier, mods: [RSFT]}
-  - {id: lalt, label: Alt links, group: Modifier, mods: [LALT]}
-  - {id: ralt, label: Alt rechts / AltGr, group: Modifier, mods: [RALT]}
-  - {id: lgui, label: GUI links, group: Modifier, mods: [LGUI]}
-  - {id: rgui, label: GUI rechts, group: Modifier, mods: [RGUI]}
+  - {id: lctl, label: Ctrl left, group: Modifier, mods: [LCTL]}
+  - {id: rctl, label: Ctrl right, group: Modifier, mods: [RCTL]}
+  - {id: lsft, label: Shift left, group: Modifier, mods: [LSFT]}
+  - {id: rsft, label: Shift right, group: Modifier, mods: [RSFT]}
+  - {id: lalt, label: Alt left, group: Modifier, mods: [LALT]}
+  - {id: ralt, label: Alt right / AltGr, group: Modifier, mods: [RALT]}
+  - {id: lgui, label: GUI left, group: Modifier, mods: [LGUI]}
+  - {id: rgui, label: GUI right, group: Modifier, mods: [RGUI]}
   - {id: play, label: Play/Pause, group: Media, keys: [KC_MEDIA_PLAY_PAUSE]}
-  - {id: next, label: Nächster Titel, group: Media, keys: [KC_MEDIA_NEXT_TRACK]}
-  - {id: prev, label: Voriger Titel, group: Media, keys: [KC_MEDIA_PREV_TRACK]}
-  - {id: volu, label: Lauter, group: Media, keys: [KC_AUDIO_VOL_UP]}
-  - {id: vold, label: Leiser, group: Media, keys: [KC_AUDIO_VOL_DOWN]}
-  - {id: mute, label: Stumm, group: Media, keys: [KC_AUDIO_MUTE]}
-  - {id: briu, label: Helligkeit +, group: Media, keys: [KC_BRIGHTNESS_UP]}
-  - {id: brid, label: Helligkeit −, group: Media, keys: [KC_BRIGHTNESS_DOWN]}
-  - {id: ms_u, label: Maus ↑, group: Maus, keys: [MS_UP]}
-  - {id: ms_d, label: Maus ↓, group: Maus, keys: [MS_DOWN]}
-  - {id: ms_l, label: Maus ←, group: Maus, keys: [MS_LEFT]}
-  - {id: ms_r, label: Maus →, group: Maus, keys: [MS_RGHT]}
-  - {id: btn1, label: Maustaste 1, group: Maus, keys: [MS_BTN1]}
-  - {id: btn2, label: Maustaste 2, group: Maus, keys: [MS_BTN2]}
-  - {id: btn3, label: Maustaste 3, group: Maus, keys: [MS_BTN3]}
-  - {id: wh_u, label: Scrollrad ↑, group: Maus, keys: [MS_WHLU]}
-  - {id: wh_d, label: Scrollrad ↓, group: Maus, keys: [MS_WHLD]}
+  - {id: next, label: Next track, group: Media, keys: [KC_MEDIA_NEXT_TRACK]}
+  - {id: prev, label: Previous track, group: Media, keys: [KC_MEDIA_PREV_TRACK]}
+  - {id: volu, label: Volume up, group: Media, keys: [KC_AUDIO_VOL_UP]}
+  - {id: vold, label: Volume down, group: Media, keys: [KC_AUDIO_VOL_DOWN]}
+  - {id: mute, label: Mute, group: Media, keys: [KC_AUDIO_MUTE]}
+  - {id: briu, label: Brightness +, group: Media, keys: [KC_BRIGHTNESS_UP]}
+  - {id: brid, label: Brightness −, group: Media, keys: [KC_BRIGHTNESS_DOWN]}
+  - {id: ms_u, label: Mouse ↑, group: Mouse, keys: [MS_UP]}
+  - {id: ms_d, label: Mouse ↓, group: Mouse, keys: [MS_DOWN]}
+  - {id: ms_l, label: Mouse ←, group: Mouse, keys: [MS_LEFT]}
+  - {id: ms_r, label: Mouse →, group: Mouse, keys: [MS_RGHT]}
+  - {id: btn1, label: Mouse button 1, group: Mouse, keys: [MS_BTN1]}
+  - {id: btn2, label: Mouse button 2, group: Mouse, keys: [MS_BTN2]}
+  - {id: btn3, label: Mouse button 3, group: Mouse, keys: [MS_BTN3]}
+  - {id: wh_u, label: Scroll wheel ↑, group: Mouse, keys: [MS_WHLU]}
+  - {id: wh_d, label: Scroll wheel ↓, group: Mouse, keys: [MS_WHLD]}

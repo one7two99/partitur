@@ -12,7 +12,7 @@
   const C = { x: W / 2, y: H / 2 - 10 };
   const R = 185;
 
-  // Ziel-Layer der direkten Zugänge im Kreis um L0, unerreichbare unten rechts
+  // Target layers of direct accesses in a circle around L0, unreachable ones bottom right
   const layout = $derived.by(() => {
     const direct = [
       ...new Set(nav.edges.filter((e) => e.from === 0 && e.depth === 1).map((e) => e.to)),
@@ -44,7 +44,7 @@
   });
 </script>
 
-<svg viewBox="0 0 {W} {H}" role="img" aria-label="Layer-Navigationsgraph">
+<svg viewBox="0 0 {W} {H}" role="img" aria-label="Layer navigation graph">
   <defs>
     <marker
       id="arrow"
@@ -69,7 +69,7 @@
             20}"
           marker-end="url(#arrow)"
         />
-        <text class="elabel" x={b.x} y={b.y - 66}>{g.labels.join(" / ")} rastet ein</text>
+        <text class="elabel" x={b.x} y={b.y - 66}>{g.labels.join(" / ")} locks</text>
       {:else}
         {@const dx = b.x - a.x}
         {@const dy = b.y - a.y}
@@ -100,7 +100,7 @@
     </g>
   {/each}
   {#if layout.orphans.length}
-    <text class="elabel orphan-label" x={W - 50} y={H - 56}>ohne Zugang</text>
+    <text class="elabel orphan-label" x={W - 50} y={H - 56}>no access</text>
   {/if}
 </svg>
 

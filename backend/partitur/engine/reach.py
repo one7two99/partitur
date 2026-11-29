@@ -1,14 +1,14 @@
-"""Erzeugungsgraph: alle Wege zu Zeichen, Funktionen und Shortcuts.
+"""Generation graph: all ways to produce characters, functions and shortcuts.
 
-Ein *Weg* besteht aus
-- einem Layer-Zugang (Kette gehaltener oder eingerasteter Trigger, ausgehend vom Default-Layer),
-- optional gehaltenen Modifiern (Home-Row-Mods des Default-Layers oder Modifier-Tasten
-  auf dem aktiven Layer),
-- einer Zieltaste in einem Tap-Dance-Zustand (tap/hold/double_tap/tap_hold),
-- optional Folgeschritten (Tottaste + Space, Tottaste + Folgezeichen = Komposition).
+A *way* consists of
+- a layer access (chain of held or locked triggers, starting from the default layer),
+- optionally held modifiers (home-row mods of the default layer or modifier keys
+  on the active layer),
+- a target key in a tap-dance state (tap/hold/double_tap/tap_hold),
+- optional follow-up steps (dead key + Space, dead key + following character = composition).
 
-Physisch unmögliche Kombinationen werden verworfen: Eine Taste kann nicht gleichzeitig
-gehalten und getippt werden, und ein Finger kann nicht zwei Tasten gleichzeitig bedienen.
+Physically impossible combinations are discarded: a key cannot be held and tapped at the
+same time, and one finger cannot operate two keys at once.
 """
 
 from __future__ import annotations
@@ -22,19 +22,19 @@ from .keycodes import Action, LayerTap, ModTap, NoKey, Transparent
 from .model import KeyView, LayoutModel
 from .profiles import PhysKey
 
-# Zuschläge (in Effort-Einheiten; Home-Row-Zeigefinger-Tap = 1.0)
+# Surcharges (in effort units; home-row index finger tap = 1.0)
 STATE_EXTRA = {"tap": 0.0, "hold": 0.6, "double_tap": 0.9, "tap_hold": 1.2, "combo": 0.0}
 TRIGGER_BASE = 0.3
-LONG_TERM_EXTRA = 0.5  # Tapping Term ≥ 400 ms
-LOCK_EXTRA = 1.0  # einrastender Layer (DF/TG/TO) muss wieder verlassen werden
+LONG_TERM_EXTRA = 0.5  # tapping term ≥ 400 ms
+LOCK_EXTRA = 1.0  # a locked layer (DF/TG/TO) has to be left again
 MOD_BASE = 0.3
-TD_HOLD_EXTRA = 0.2  # Modifier per Tap-Dance-Hold (Wartezeit Tapping Term)
-SAME_HAND = 0.4  # je gehaltener Taste auf derselben Hand wie die Zieltaste
-CHORD_EXTRA = 0.5  # je gehaltener Taste ab der zweiten
+TD_HOLD_EXTRA = 0.2  # modifier via tap-dance hold (waiting for the tapping term)
+SAME_HAND = 0.4  # per held key on the same hand as the target key
+CHORD_EXTRA = 0.5  # per held key from the second one on
 DEAD_RESOLVE_EXTRA = 0.2
 COMPOSE_EXTRA = 0.1
 COMBO_BASE = 0.5
-COMBO_FACTOR = 0.6  # Tasten einer Combo werden gemeinsam gedrückt
+COMBO_FACTOR = 0.6  # the keys of a combo are pressed together
 CUMBERSOME_COST = 5.0
 CUMBERSOME_HELD = 3
 MAX_WAYS = 6
@@ -54,7 +54,7 @@ MOD_COMBOS: tuple[tuple[str, ...], ...] = (
 HOLD_OPS = ("MO", "LM", "TT")
 LOCK_OPS = ("DF", "TG", "TO", "PDF")
 
-Finger = tuple[str, str]  # (Hand, Finger)
+Finger = tuple[str, str]  # (hand, finger)
 
 
 def logical_mod(mod: str, level3: str | None) -> str:
@@ -74,17 +74,17 @@ def logical_mod(mod: str, level3: str | None) -> str:
 
 @dataclass(frozen=True)
 class Trigger:
-    layer: int  # Layer, auf dem die Trigger-Taste liegt
+    layer: int  # layer the trigger key is on
     row: int
     col: int
-    state: str  # Zustand der Taste: tap | hold | double_tap | tap_hold
+    state: str  # key state: tap | hold | double_tap | tap_hold
     target: int
     op: str  # MO, LM, TT, OSL, DF, TG, TO
-    held: bool  # bleibt während des Tippens gehalten
+    held: bool  # stays held while typing
     term: int | None
     label: str
     cost: float
-    extra: tuple[tuple[int, int], ...] = ()  # weitere Tasten (Combo)
+    extra: tuple[tuple[int, int], ...] = ()  # further keys (combo)
 
     @property
     def pos(self) -> tuple[int, int]:
@@ -113,12 +113,12 @@ class Trigger:
 class AccessPath:
     target: int
     triggers: tuple[Trigger, ...]
-    layers: tuple[int, ...]  # aktiver Layer-Stapel, unten -> oben
+    layers: tuple[int, ...]  # active layer stack, bottom -> top
     cost: float
 
     @property
     def held(self) -> tuple[Trigger, ...]:
-        """Während des Tippens gehaltene Trigger (nach einem Einrasten ist alles losgelassen)."""
+        """Triggers held while typing (after a layer lock everything has been released)."""
         last_lock = max((i for i, t in enumerate(self.triggers) if t.op in LOCK_OPS), default=-1)
         return tuple(t for t in self.triggers[last_lock + 1 :] if t.held)
 
@@ -148,7 +148,7 @@ class AccessPath:
 
 @dataclass(frozen=True)
 class ModSource:
-    mod: str  # konkret, z. B. RSFT
+    mod: str  # concrete, e.g. RSFT
     logical: str  # shift, ctrl, alt, gui, altgr
     layer: int
     row: int
@@ -204,9 +204,9 @@ class Way:
     breakdown: dict[str, float]
     kind: str = "direct"  # direct | dead_space | compose
     steps_after: tuple[str, ...] = ()
-    prefix: Way | None = None  # bei compose: der Tottasten-Weg davor
+    prefix: Way | None = None  # for compose: the preceding dead-key way
     flags: list[str] = field(default_factory=list)
-    combo_keys: tuple[tuple[int, int], ...] = ()  # weitere Tasten einer Combo
+    combo_keys: tuple[tuple[int, int], ...] = ()  # further keys of a combo
 
     @property
     def held_count(self) -> int:
@@ -231,24 +231,24 @@ class Way:
         if self.prefix is not None:
             out += self.prefix.steps()
         for t in self.access.triggers:
-            verb = "halte" if t.held else "tippe"
+            verb = "hold" if t.held else "tap"
             out.append(f"{verb} {t.label} → L{t.target}")
         for m in self.mods:
-            out.append(f"halte {m.label} ({m.logical})")
+            out.append(f"hold {m.label} ({m.logical})")
         state = {
-            "tap": "tippe",
-            "hold": "halte",
-            "double_tap": "doppeltippe",
-            "tap_hold": "tippe+halte",
-            "combo": "drücke gleichzeitig",
+            "tap": "tap",
+            "hold": "hold",
+            "double_tap": "double-tap",
+            "tap_hold": "tap+hold",
+            "combo": "press together",
         }[self.final.state]
-        hand = {"L": ", links", "R": ", rechts"}.get(self.final.hand, "")
+        hand = {"L": ", left", "R": ", right"}.get(self.final.hand, "")
         out.append(f"{state} {self.final.label} (L{self.final.layer}{hand})")
         out += list(self.steps_after)
         return out
 
     def keys(self) -> list[dict[str, Any]]:
-        """Beteiligte Tasten für die Hervorhebung in der UI."""
+        """Keys involved, for highlighting in the UI."""
         ks: list[dict[str, Any]] = []
         if self.prefix is not None:
             ks += self.prefix.keys()
@@ -298,7 +298,7 @@ class Graph:
     access: dict[int, list[AccessPath]]
     ways: dict[str, list[Way]]
     space_cost: float
-    totals: dict[str, int] = field(default_factory=dict)  # Anzahl Wege vor dem Kürzen
+    totals: dict[str, int] = field(default_factory=dict)  # number of ways before truncation
 
     def total(self, target: str) -> int:
         return self.totals.get(target, len(self.ways.get(target, [])))
@@ -337,14 +337,14 @@ class _Builder:
         self.ways: dict[str, list[Way]] = {}
         self._combos: list[dict[str, Any]] | None = None
 
-    # ---------------------------------------------------------------- Hilfen
+    # ---------------------------------------------------------------- Helpers
 
     def finger(self, pos: tuple[int, int]) -> Finger:
         p = self.phys[pos]
         return (p.hand, p.finger)
 
     def key_label(self, pos: tuple[int, int]) -> str:
-        """Name der Taste nach ihrer Basis-Belegung (z. B. 'Bksp', 'I')."""
+        """Key name after its base-layer assignment (e.g. 'Bksp', 'I')."""
         kv = self.m.key(0, *pos)
         tap = kv.slot("tap")
         lab = tap.output.label if tap and tap.output.label else f"[{pos[0]},{pos[1]}]"
@@ -365,7 +365,7 @@ class _Builder:
             return kv
         return None
 
-    # ---------------------------------------------------------------- Layer-Zugang
+    # ---------------------------------------------------------------- Layer access
 
     def access_paths(self, max_depth: int = 2) -> dict[int, list[AccessPath]]:
         root = AccessPath(0, (), (0,), 0.0)
@@ -418,8 +418,8 @@ class _Builder:
                         if o.kind != "layer" or o.layer is None:
                             continue
                         op = o.layer_op or "MO"
-                        # Einrasten (DF/TO) in einen schon aktiven Layer ist ein neuer Zustand,
-                        # alles andere in einen aktiven Layer bringt nichts.
+                        # Locking (DF/TO) into an already active layer is a new state;
+                        # anything else into an active layer achieves nothing.
                         if o.layer in p.layers and not (
                             op in ("DF", "TO", "PDF") and p.layers != (o.layer,)
                         ):
@@ -441,13 +441,13 @@ class _Builder:
                         state_lab = {
                             "tap": "",
                             "hold": "",
-                            "double_tap": " Doppeltipp",
+                            "double_tap": " Double-Tap",
                             "tap_hold": " Tap-Hold",
                         }[s.state]
                         name = (
                             self.key_label(pk.pos) + state_lab + (f" ({op})" if op != "MO" else "")
                             if kv.layer == 0
-                            else f"{o.label} auf L{kv.layer}"
+                            else f"{o.label} on L{kv.layer}"
                         )
                         trig = Trigger(
                             kv.layer, pk.row, pk.col, s.state, o.layer, op, held, term, name, cost
@@ -471,7 +471,7 @@ class _Builder:
     # ---------------------------------------------------------------- Combos
 
     def combos(self) -> list[dict[str, Any]]:
-        """Belegte Combos mit physischen Positionen auf L0 (Keycodes wie dort belegt)."""
+        """Assigned combos with physical positions on L0 (keycodes as assigned there)."""
         if self._combos is not None:
             return self._combos
         out: list[dict[str, Any]] = []
@@ -494,7 +494,7 @@ class _Builder:
                     if fingers[i] == fingers[j]:
                         a_, b_ = self.phys[positions[i]], self.phys[positions[j]]
                         if abs(a_.x - b_.x) > 1.1 or abs(a_.y - b_.y) > 1.1:
-                            ok = False  # gleicher Finger, nicht benachbart
+                            ok = False  # same finger, not adjacent
             if not ok:
                 continue
             cost = COMBO_BASE + COMBO_FACTOR * sum(
@@ -539,7 +539,7 @@ class _Builder:
                     )
                 )
 
-    # ---------------------------------------------------------------- Modifier-Quellen
+    # ---------------------------------------------------------------- Modifier sources
 
     def mod_sources(self, p: AccessPath) -> dict[str, list[ModSource]]:
         held_pos = set(p.held_positions)
@@ -568,7 +568,7 @@ class _Builder:
                         lab = (
                             self.key_label(pk.pos)
                             if layer == p.layers[0] and s.state == "hold"
-                            else f"{s.output.label} auf L{layer}"
+                            else f"{s.output.label} on L{layer}"
                         )
                         out.setdefault(lg, []).append(
                             ModSource(mod, lg, layer, pk.row, pk.col, s.state, via_td, lab, cost)
@@ -577,7 +577,7 @@ class _Builder:
             lst.sort(key=lambda x: x.cost)
         return out
 
-    # ---------------------------------------------------------------- Wege
+    # ---------------------------------------------------------------- Ways
 
     def add(self, w: Way) -> None:
         lst = self.ways.setdefault(w.target, [])
@@ -671,7 +671,7 @@ class _Builder:
                     for s in sources.get(lg, [])
                     if s.pos not in used_pos and self.finger(s.pos) not in used_f
                 ]
-                # Gegenhand bevorzugen: Kosten inkl. Gleiche-Hand-Zuschlag vergleichen
+                # Prefer the opposite hand: compare costs including the same-hand surcharge
                 src = min(
                     cands,
                     key=lambda s: s.cost + (SAME_HAND if self.phys[s.pos].hand == pk.hand else 0.0),
@@ -695,8 +695,8 @@ class _Builder:
                 )
             else:
                 out = base_out
-            # Wirkungslose Modifier aussortieren (z. B. AltGr+B = b unter us-intl):
-            # Ergibt eine Teilmenge der Modifier dieselbe Ausgabe, ist der Weg redundant.
+            # Drop ineffective modifiers (e.g. AltGr+B = b under us-intl):
+            # if a subset of the modifiers yields the same output, the way is redundant.
             if combo and any(
                 self._canon_out(action, sub) == (out.kind, out.text, out.label)
                 for sub in _subcombos(combo)
@@ -708,18 +708,18 @@ class _Builder:
             mod_cost = sum(c.cost for c in chosen)
             breakdown = {
                 "position": base_final - STATE_EXTRA[state],
-                "zustand": STATE_EXTRA[state],
+                "state": STATE_EXTRA[state],
                 "layer": p.cost,
                 "modifier": mod_cost,
-                "gleiche_hand": same_hand,
-                "akkord": chord,
+                "same_hand": same_hand,
+                "chord": chord,
             }
             cost = sum(breakdown.values())
             if out.kind == "dead":
                 w = Way(f"dead:{out.dead}", out, p, tuple(chosen), final, cost, breakdown)
                 dead_ways.append(w)
                 lit = out.text
-                b2 = dict(breakdown, tottaste=space_cost + DEAD_RESOLVE_EXTRA)
+                b2 = dict(breakdown, dead_key=space_cost + DEAD_RESOLVE_EXTRA)
                 self.add(
                     Way(
                         char_target(lit),
@@ -730,17 +730,17 @@ class _Builder:
                         sum(b2.values()),
                         b2,
                         kind="dead_space",
-                        steps_after=("dann Space (Tottaste auflösen)",),
-                        flags=["tottaste"],
+                        steps_after=("then Space (resolves the dead key)",),
+                        flags=["dead_key"],
                     )
                 )
                 continue
             for t in self.output_targets(out, combo):
-                flags = ["unsicher"] if out.uncertain else []
+                flags = ["uncertain"] if out.uncertain else []
                 self.add(Way(t, out, p, tuple(chosen), final, cost, dict(breakdown), flags=flags))
 
     def _canon_out(self, action: Action, combo: tuple[str, ...]) -> tuple[str, str, str]:
-        """Ausgabe mit kanonischen Modifiern für eine logische Kombination."""
+        """Output with canonical modifiers for a logical combination."""
         canon = {
             "shift": "LSFT",
             "ctrl": "LCTL",
@@ -775,9 +775,9 @@ class _Builder:
                 if fw is None:
                     continue
                 b = {
-                    "tottaste": dw.cost,
+                    "dead_key": dw.cost,
                     **{k: v for k, v in fw.breakdown.items()},
-                    "komposition": COMPOSE_EXTRA,
+                    "compose": COMPOSE_EXTRA,
                 }
                 self.add(
                     Way(
@@ -790,7 +790,7 @@ class _Builder:
                         b,
                         kind="compose",
                         prefix=dw,
-                        flags=["tottaste", "komposition"],
+                        flags=["dead_key", "compose"],
                     )
                 )
 
@@ -820,7 +820,7 @@ def build_graph(model: LayoutModel, wanted_chars: Iterable[str] = ()) -> Graph:
 
 
 def _subcombos(combo: tuple[str, ...]) -> list[tuple[str, ...]]:
-    """Alle echten Teilmengen, die genau einen Modifier weglassen."""
+    """All proper subsets that leave out exactly one modifier."""
     return [tuple(c for c in combo if c != m) for m in combo]
 
 

@@ -1,4 +1,4 @@
-"""FastAPI-Backend. Liefert JSON unter /api und das gebaute Frontend unter /."""
+"""FastAPI backend. Serves JSON under /api and the built frontend under /."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from ..engine.export import ExportError
 from ..engine.frequency import OWN, available_profiles, load_freq
 from ..engine.keybr import DEFAULT_LAYOUT, Filter, KeybrError
 from ..engine.profiles import list_hosts
-from ..engine.proposals import STATUSES, ProposalError, set_status
+from ..engine.proposals import STATUSES, ProposalError, normalize_status, set_status
 from ..engine.render import render_all
 from ..engine.service import (
     export_accepted,
@@ -118,7 +118,7 @@ def keybr_chars(
         raise HTTPException(status_code=404, detail=str(e)) from e
 
 
-# --------------------------------------------------------------------------- Tippdaten
+# --------------------------------------------------------------------------- Typing data
 
 
 def _tfilter(
@@ -143,7 +143,7 @@ def typing_data(
     bucket: str = "week",
     chars: str = "",
 ) -> dict[str, Any]:
-    """Heatmap, Schwachstellen, Trends und Tap-Dance-Effekt für einen Filter."""
+    """Heatmap, weaknesses, trends and tap-dance effect for a filter."""
     try:
         store = keybr_store()
     except KeybrError as e:
@@ -155,7 +155,7 @@ def typing_data(
         raise HTTPException(status_code=422, detail="bucket: day | week | month")
     return {
         "heatmap": heatmap(store, model, f),
-        "schwachstellen": weaknesses(store, model, f),
+        "weaknesses": weaknesses(store, model, f),
         "trends": trends(
             store,
             model,
@@ -163,11 +163,11 @@ def typing_data(
             list(chars),
             bucket,
         ),
-        "td_effekt": td_effect(store, model, f, base),
+        "td_effect": td_effect(store, model, f, base),
     }
 
 
-# --------------------------------------------------------------------------- Korpus
+# --------------------------------------------------------------------------- Corpus
 
 
 @app.get("/api/corpus")
@@ -179,7 +179,7 @@ def corpus() -> dict[str, Any]:
     return {"profiles": profiles, "own_available": OWN in available_profiles()}
 
 
-# --------------------------------------------------------------------------- Vorschläge
+# --------------------------------------------------------------------------- Proposals
 
 
 @app.get("/api/proposals")
@@ -190,7 +190,7 @@ def proposals(host: str = "us-intl") -> dict[str, Any]:
 @app.get("/api/proposals/{pid}")
 def proposal(pid: str, host: str = "us-intl") -> dict[str, Any]:
     if not pid.startswith("P-") or "/" in pid:
-        raise HTTPException(status_code=422, detail="ungültige ID")
+        raise HTTPException(status_code=422, detail="invalid ID")
     try:
         sim = simulate_proposal(pid, host)
     except FileNotFoundError as e:
@@ -200,7 +200,7 @@ def proposal(pid: str, host: str = "us-intl") -> dict[str, Any]:
     from ..engine.proposals import load_state
 
     st = load_state(paths().proposals).get(pid, {})
-    return {**sim, "status": st.get("status", "neu")}
+    return {**sim, "status": st.get("status", "new")}
 
 
 class StatusBody(BaseModel):
@@ -210,12 +210,13 @@ class StatusBody(BaseModel):
 @app.post("/api/proposals/{pid}/status")
 def proposal_status(pid: str, body: StatusBody) -> dict[str, Any]:
     if not pid.startswith("P-") or "/" in pid:
-        raise HTTPException(status_code=422, detail="ungültige ID")
-    if body.status not in STATUSES:
-        raise HTTPException(status_code=422, detail=f"Status: {', '.join(STATUSES)}")
+        raise HTTPException(status_code=422, detail="invalid ID")
+    status = normalize_status(body.status)
+    if status not in STATUSES:
+        raise HTTPException(status_code=422, detail=f"status: {', '.join(STATUSES)}")
     if not (paths().proposals / f"{pid}.json").exists():
-        raise HTTPException(status_code=404, detail=f"Vorschlag {pid} nicht gefunden")
-    return {"id": pid, **set_status(paths().proposals, pid, body.status)[pid]}
+        raise HTTPException(status_code=404, detail=f"Proposal {pid} not found")
+    return {"id": pid, **set_status(paths().proposals, pid, status)[pid]}
 
 
 # --------------------------------------------------------------------------- Export
@@ -258,7 +259,7 @@ def export_file(name: str) -> FileResponse:
     d = (paths().data / "export").resolve()
     f = (d / name).resolve()
     if f.parent != d or f.suffix not in (".vil", ".md") or not f.is_file():
-        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+        raise HTTPException(status_code=404, detail="File not found")
     media = "application/json" if f.suffix == ".vil" else "text/markdown; charset=utf-8"
     return FileResponse(f, media_type=media, filename=f.name)
 
@@ -274,7 +275,7 @@ if STATIC.is_dir():
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> FileResponse:
         if path == "api" or path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Unbekannter API-Pfad")
+            raise HTTPException(status_code=404, detail="Unknown API path")
         f = STATIC / path
         if path and f.is_file() and STATIC in f.resolve().parents:
             return FileResponse(f)

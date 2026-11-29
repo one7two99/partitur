@@ -56,7 +56,7 @@ def test_analysis(client: TestClient) -> None:
 
 def test_typing_and_proposals(client: TestClient, tmp_path: Path) -> None:
     t = client.get("/api/typing", params={"layout": "all", "last": 0}).json()
-    assert {"heatmap", "schwachstellen", "trends", "td_effekt"} <= set(t)
+    assert {"heatmap", "weaknesses", "trends", "td_effect"} <= set(t)
     assert client.get("/api/proposals").json() == {"proposals": [], "errors": []}
     props = tmp_path / "proposals"
     props.mkdir()
@@ -64,7 +64,7 @@ def test_typing_and_proposals(client: TestClient, tmp_path: Path) -> None:
         json.dumps(
             {
                 "id": "P-001",
-                "title": "° auf L1",
+                "title": "° on L1",
                 "category": "completeness",
                 "rationale": "r",
                 "expected_effect": "e",
@@ -76,24 +76,27 @@ def test_typing_and_proposals(client: TestClient, tmp_path: Path) -> None:
         )
     )
     lst = client.get("/api/proposals").json()["proposals"]
-    assert lst[0]["id"] == "P-001" and lst[0]["gueltig"] is True
+    assert lst[0]["id"] == "P-001" and lst[0]["valid"] is True
     sim = client.get("/api/proposals/P-001").json()
-    assert sim["status"] == "neu" and sim["geaenderte_tasten"][0]["nachher"] == "RSA(KC_SCOLON)"
-    r = client.post("/api/proposals/P-001/status", json={"status": "angenommen"})
-    assert r.json()["status"] == "angenommen"
+    assert sim["status"] == "new" and sim["changed_keys"][0]["after"] == "RSA(KC_SCOLON)"
+    r = client.post("/api/proposals/P-001/status", json={"status": "accepted"})
+    assert r.json()["status"] == "accepted"
+    # legacy German value is still accepted and stored in English
+    r = client.post("/api/proposals/P-001/status", json={"status": "abgelehnt"})
+    assert r.json()["status"] == "rejected"
     assert client.post("/api/proposals/P-001/status", json={"status": "x"}).status_code == 422
     assert client.get("/api/proposals/P-999").status_code == 404
 
 
 def test_export_api(client: TestClient, tmp_path: Path) -> None:
-    assert client.get("/api/export/preview").status_code == 422  # nichts angenommen
+    assert client.get("/api/export/preview").status_code == 422  # nothing accepted
     props = tmp_path / "proposals"
     props.mkdir(exist_ok=True)
     (props / "P-001.json").write_text(
         json.dumps(
             {
                 "id": "P-001",
-                "title": "° auf L1",
+                "title": "° on L1",
                 "category": "completeness",
                 "rationale": "r",
                 "expected_effect": "e",
@@ -104,7 +107,7 @@ def test_export_api(client: TestClient, tmp_path: Path) -> None:
             }
         )
     )
-    client.post("/api/proposals/P-001/status", json={"status": "angenommen"})
+    client.post("/api/proposals/P-001/status", json={"status": "accepted"})
     pre = client.get("/api/export/preview").json()
     assert pre["version_new"] == "1.13.0" and pre["level"] == "minor"
     r = client.post("/api/export", json={"bump": None}).json()

@@ -1,4 +1,4 @@
-"""Referenz-Zeichensätze, Funktionen und Shortcuts für die Vollständigkeitsprüfung."""
+"""Reference character sets, functions and shortcuts for the completeness check."""
 
 from __future__ import annotations
 

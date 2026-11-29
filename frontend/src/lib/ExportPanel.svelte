@@ -4,7 +4,7 @@
 
   interface Props {
     host: string;
-    /** ändert sich, wenn Vorschläge angenommen/abgelehnt werden */
+    /** changes when proposals are accepted/rejected */
     version: string;
   }
   let { host, version }: Props = $props();
@@ -56,18 +56,18 @@
 </script>
 
 <section class="export">
-  <h3>Export als neue .vil</h3>
+  <h3>Export as new .vil</h3>
   {#if error}<div class="error-box">{error}</div>{/if}
   {#if hint}
-    <p class="muted small">{hint}. Vorschläge annehmen, dann hier exportieren.</p>
+    <p class="muted small">{hint}. Accept proposals, then export here.</p>
   {:else if preview}
     <p>
-      Angenommen: <strong>{preview.proposals.join(", ")}</strong> · Version
+      Accepted: <strong>{preview.proposals.join(", ")}</strong> · Version
       <code>{preview.version_old}</code> → <code>{preview.version_new}</code>
       <label class="small">
-        Stufe
+        Level
         <select bind:value={bump}>
-          <option value={null}>automatisch ({preview.level_suggested})</option>
+          <option value={null}>automatic ({preview.level_suggested})</option>
           <option value="patch">patch</option>
           <option value="minor">minor</option>
           <option value="major">major</option>
@@ -79,21 +79,21 @@
     </ul>
     <div class="row">
       <button class="primary" onclick={doExport} disabled={busy}>
-        {busy ? "exportiere …" : `${preview.filename} schreiben`}
+        {busy ? "exporting …" : `Write ${preview.filename}`}
       </button>
       <button onclick={() => (showLog = !showLog)}>
-        {showLog ? "Changelog ausblenden" : "Changelog-Vorschau"}
+        {showLog ? "Hide changelog" : "Preview changelog"}
       </button>
     </div>
     {#if showLog}<pre>{preview.changelog}</pre>{/if}
   {/if}
   {#if done}
     <p class="ok small">
-      Geschrieben: {done.files.join(", ")} – in Vial über „File → Load saved layout“ laden.
+      Written: {done.files.join(", ")} – load in Vial via "File → Load saved layout".
     </p>
   {/if}
   {#if files.length}
-    <h4>Exportierte Dateien (data/export)</h4>
+    <h4>Exported files (data/export)</h4>
     <ul class="files">
       {#each files as f (f.name)}
         <li>
@@ -104,8 +104,8 @@
     </ul>
   {/if}
   <p class="muted small">
-    Die Original-Datei bleibt unverändert. Bitte die neue Datei auch mit
-    <code>scripts/vial_check.py</code> prüfen (siehe README).
+    The original file stays unchanged. Please also check the new file with
+    <code>scripts/vial_check.py</code> (see README).
   </p>
 </section>
 

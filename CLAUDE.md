@@ -1,78 +1,80 @@
-# Partitur – Projektnotizen für Claude Code
+# Partitur – project notes for Claude Code
 
-Analyse-Dashboard für Philipps Cadence-Layout (Ferris Sweep, Vial). Auftrag und Phasenplan:
-`prompts/P010-init-prompt.md`. Entscheidungen und Annahmen: `docs/decisions.md`.
+Analysis dashboard for Philipp's Cadence layout (Ferris Sweep, Vial). Work order and phase plan:
+`prompts/P010-init-prompt.md` – the original (German) work order, kept locally only and not in
+the repo (`prompts/` is git-ignored). Decisions and assumptions: `docs/decisions.md`.
 
-## Arbeitsweise
+## Way of working
 
-- Philipp setzt nichts selbst um: Code, Builds, Tests und Doku macht Claude Code.
-- Nach jeder Phase: Commit, Statusbericht (fertig / offen / Annahmen), dann auf sein OK warten.
-- Unklare, schwer änderbare Annahmen vorher erfragen.
-- Sprache in UI, Doku und Commits: Deutsch.
+- Philipp does not implement anything himself: code, builds, tests and docs are done by Claude Code.
+- After each phase: commit, status report (done / open / assumptions), then wait for his OK.
+- Ask about unclear assumptions that are hard to change before acting on them.
+- Language: UI, docs, commits and status reports in English.
 
-## Struktur
+## Structure
 
 ```
-backend/partitur/engine/   Analyse-Library: keycodes, vil, host, model, render, keybr, profiles,
-                           reach (Erzeugungsgraph), findings, analysis, frequency, charsets,
+backend/partitur/engine/   analysis library: keycodes, vil, host, model, render, keybr, profiles,
+                           reach (generation graph), findings, analysis, frequency, charsets,
                            constraints
-backend/partitur/api/      FastAPI (JSON unter /api, Frontend unter /)
-backend/partitur/cli/      CLI `partitur` (dieselbe Engine)
-frontend/                  Vite + Svelte 5 + TypeScript, SVG-Rendering
-profiles/keyboard/         physisches Modell + Effort-Grid (ferris_sweep.yaml)
-profiles/host/             Host-Layouts (generiert, nicht von Hand ändern)
-profiles/vial/             QMK-Settings-IDs -> Klarnamen
-profiles/charsets/         Referenz-Zeichensätze DE/EN, Funktionen, Shortcuts
-profiles/frequencies/      Zeichen-/Bigramm-Häufigkeiten (Quellen: docs/data-sources.md)
-config/constraints.yaml    bewusste Designentscheidungen (locked = für Vorschläge tabu)
-scripts/                   Entwickler-Skripte (laufen auf dem Host, nicht im Container)
-tests/fixtures/            echte .vil (uid = Dummy), Golden-Render, synthetische keybr-Daten
-data/                      Eingaben, Cache, Ergebnisse – nicht im Repo
+backend/partitur/api/      FastAPI (JSON under /api, frontend under /)
+backend/partitur/cli/      CLI `partitur` (same engine)
+frontend/                  Vite + Svelte 5 + TypeScript, SVG rendering
+profiles/keyboard/         physical model + effort grid (ferris_sweep.yaml)
+profiles/host/             host layouts (generated, do not edit by hand)
+profiles/vial/             QMK settings IDs -> readable names
+profiles/charsets/         reference character sets DE/EN, functions, shortcuts
+profiles/frequencies/      character/bigram frequencies (sources: docs/data-sources.md)
+config/constraints.yaml    deliberate design decisions (locked = off-limits for proposals)
+scripts/                   developer scripts (run on the host, not in the container)
+tests/fixtures/            real .vil (uid = dummy), golden render, synthetic keybr data
+data/                      inputs, cache, results – not in the repo
 ```
 
-## Befehle
+## Commands
 
 ```bash
-uv sync                                   # Python-Umgebung (3.12)
-uv run pytest                             # Tests
+uv sync                                   # Python environment (3.12)
+uv run pytest                             # tests
 uv run ruff check backend tests scripts && uv run ruff format --check backend tests scripts
 uv run mypy                               # strict
-uv run partitur check                     # .vil prüfen (0 unbekannte Keycodes erwartet)
-uv run partitur render [--layer N]        # Text-Raster
+uv run partitur check                     # check the .vil (0 unknown keycodes expected)
+uv run partitur render [--layer N]        # text grid
 uv run partitur keybr-stats --chars --last 1000
 uv run partitur analyze [--mix 40/30/30] [--graph] [-v]   # -> data/analysis/report.json + summary.md
-uv run partitur typing [--last 1000]      # keybr: Schwachstellen, Tap-Dance-Effekt
-uv run partitur simulate P-001 [--json]   # Vorschlag nachrechnen (Vorher/Nachher)
-uv run partitur proposals [--set P-001 angenommen]
-uv run partitur export [--bump minor] [--dry-run]   # angenommene Vorschläge -> data/export/
-uv run --no-project --with simpleeval python scripts/vial_check.py <datei.vil>   # Vial-Parser-Check
-uv run partitur corpus-import             # data/corpus/*.txt + shell_history -> nur Zähler (Opt-in)
-uv run partitur serve --port 8000         # API + gebautes Frontend
+uv run partitur typing [--last 1000]      # keybr: weaknesses, tap-dance effect
+uv run partitur simulate P-001 [--json]   # verify a proposal (before/after)
+uv run partitur proposals [--set P-001 accepted]
+uv run partitur export [--bump minor] [--dry-run]   # accepted proposals -> data/export/
+uv run --no-project --with simpleeval python scripts/vial_check.py <file.vil>   # Vial parser check
+uv run partitur corpus-import             # data/corpus/*.txt + shell_history -> counts only (opt-in)
+uv run partitur serve --port 8000         # API + built frontend
 
-cd frontend && npm ci && npm run dev      # Dev-Server, Proxy /api -> 127.0.0.1:8000
+cd frontend && npm ci && npm run dev      # dev server, proxy /api -> 127.0.0.1:8000
 cd frontend && npm run check && npm run lint && npm run build
 
 docker compose up -d --build              # http://127.0.0.1:8090
-docker compose run --rm partitur check    # CLI ohne lokale Installation
+docker compose run --rm partitur check    # CLI without a local install
 
-uv run --no-project --with pyyaml python3 scripts/gen_host_profiles.py   # Host-Profile neu erzeugen
-uv run python scripts/gen_frequencies.py [de] [en] [shell]               # Häufigkeiten (Netz nötig)
+uv run --no-project --with pyyaml python3 scripts/gen_host_profiles.py   # regenerate host profiles
+uv run python scripts/gen_frequencies.py [de] [en] [shell]               # frequencies (needs network)
 ```
 
-## Konventionen
+## Conventions
 
-- Engine ist deterministisch, ohne KI und ohne Netzwerkzugriff.
-- Keycodes immer über `engine.keycodes.parse()`; Unbekanntes wird gemeldet, nie verschluckt.
-- Host-Auflösung über `engine.host` (Tottasten, AltGr, send_string-Simulation für Macros).
-- Die Original-`.vil` bleibt als Dict erhalten (`VialFile.raw`); Export muss byte-identisch
-  round-trippen, wenn nichts geändert wurde.
-- Golden-File `tests/fixtures/golden_render_us-intl.txt` nur bewusst neu erzeugen
-  (`uv run partitur render --vil tests/fixtures/cadence_v1_12_3.vil > …`) und den Diff prüfen.
-- Constraints aus `config/constraints.yaml` respektieren; `locked: true` nie per Vorschlag ändern.
-- Optimierungsvorschläge nur über `/optimize` (`.claude/commands/optimize.md`) als JSON nach
-  `data/proposals/` (Schema `schemas/proposal.schema.json`); nie die `.vil` direkt ändern und
-  nie den Status selbst setzen – das entscheidet Philipp in der UI.
-- Anhang B der Work-Order ist Testfall (`tests/test_analysis.py`): Jede Hypothese muss als
-  Finding mit `hypothesis: "B<n>"` erscheinen.
-- Python: ruff (Zeilenlänge 100) + mypy strict. Frontend: eslint + prettier + svelte-check.
-- Gepinnte Versionen (pyproject/uv.lock, package-lock, Docker-Basisimages).
+- The engine is deterministic, without AI and without network access.
+- Keycodes always go through `engine.keycodes.parse()`; anything unknown is reported, never
+  swallowed.
+- Host resolution via `engine.host` (dead keys, AltGr, send_string simulation for macros).
+- The original `.vil` is kept as a dict (`VialFile.raw`); export must round-trip byte-identically
+  when nothing was changed.
+- Regenerate the golden file `tests/fixtures/golden_render_us-intl.txt` only deliberately
+  (`uv run partitur render --vil tests/fixtures/cadence_v1_12_3.vil > …`) and review the diff.
+- Respect the constraints in `config/constraints.yaml`; never change `locked: true` via a proposal.
+- Optimization proposals only via `/optimize` (`.claude/commands/optimize.md`) as JSON in
+  `data/proposals/` (schema `schemas/proposal.schema.json`); never edit the `.vil` directly and
+  never set the status yourself – Philipp decides that in the UI.
+- Appendix B of the work order is a test case (`tests/test_analysis.py`): every hypothesis must
+  appear as a finding with `hypothesis: "B<n>"`.
+- Python: ruff (line length 100) + mypy strict. Frontend: eslint + prettier + svelte-check.
+- Pinned versions (pyproject/uv.lock, package-lock, Docker base images).

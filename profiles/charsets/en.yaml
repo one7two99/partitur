@@ -1,8 +1,8 @@
-# Referenz: alle druckbaren ASCII-Zeichen (US-Tastatur).
+# Reference: all printable ASCII characters (US keyboard).
 id: en
-name: Englisch (US-ASCII)
+name: English (US ASCII)
 groups:
-  Kleinbuchstaben: "abcdefghijklmnopqrstuvwxyz"
-  Großbuchstaben: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-  Ziffern: "0123456789"
-  Satzzeichen: " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
+  Lowercase: "abcdefghijklmnopqrstuvwxyz"
+  Uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  Digits: "0123456789"
+  Punctuation: " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"

@@ -59,7 +59,7 @@
     await loadList();
   }
 
-  // Neue Vorschläge automatisch einlesen (Ordner-Polling)
+  // Pick up new proposals automatically (folder polling)
   $effect(() => {
     void host;
     loadList();
@@ -68,26 +68,26 @@
   });
 
   const STATUS_LABEL: Record<ProposalStatus, string> = {
-    neu: "neu",
-    angenommen: "angenommen",
-    abgelehnt: "abgelehnt",
+    new: "new",
+    accepted: "accepted",
+    rejected: "rejected",
   };
   const METRIC_LABEL: Record<string, [string, boolean, boolean]> = {
-    // Label, Prozent, kleiner ist besser
-    kosten_pro_zeichen: ["Kosten pro Zeichen", false, true],
-    layer_zugriffe_pro_1000: ["Layer-Zugriffe / 1000", false, true],
-    layer_wechsel_pro_1000: ["Layer-Wechsel / 1000", false, true],
-    modifier_pro_1000: ["Modifier / 1000", false, true],
-    tottasten_aufloesungen_pro_1000: ["Tottasten-Auflösungen / 1000", false, true],
-    same_finger_bigramme: ["Same-Finger-Bigramme", true, true],
-    handwechselrate: ["Handwechselrate", true, false],
+    // label, percent, lower is better
+    cost_per_char: ["Cost per character", false, true],
+    layer_accesses_per_1000: ["Layer accesses / 1000", false, true],
+    layer_switches_per_1000: ["Layer switches / 1000", false, true],
+    modifiers_per_1000: ["Modifiers / 1000", false, true],
+    dead_key_resolutions_per_1000: ["Dead-key resolutions / 1000", false, true],
+    same_finger_bigrams: ["Same-finger bigrams", true, true],
+    hand_alternation_rate: ["Hand alternation rate", true, false],
   };
   const PROFILE_LABEL: Record<string, string> = {
-    de: "Deutsch",
-    en: "Englisch",
-    shell: "Shell/Code",
-    own: "Eigenes",
-    mix: "Mischung",
+    de: "German",
+    en: "English",
+    shell: "Shell/code",
+    own: "Own corpus",
+    mix: "Mix",
   };
 
   function fmt(v: number | null, pct: boolean): string {
@@ -102,7 +102,7 @@
   const changedLayers = $derived.by(() => {
     if (!sim) return [];
     const m: Record<number, Record<string, string>> = {};
-    for (const k of sim.geaenderte_tasten) (m[k.layer] ??= {})[`${k.row},${k.col}`] = "final";
+    for (const k of sim.changed_keys) (m[k.layer] ??= {})[`${k.row},${k.col}`] = "final";
     return Object.entries(m).map(([l, h]) => ({ layer: Number(l), highlight: h }));
   });
 </script>
@@ -110,11 +110,11 @@
 <section class="proposals">
   <div class="bar">
     <p class="muted small">
-      Vorschläge erzeugt Claude Code mit <code>/optimize</code> in
-      <code>data/proposals/</code>. Das Tool rechnet jeden nach; neue Dateien erscheinen automatisch
-      (alle 10 s).
+      Claude Code generates proposals with <code>/optimize</code> in
+      <code>data/proposals/</code>. The tool verifies each one; new files appear automatically
+      (every 10 s).
     </p>
-    <button onclick={loadList} disabled={loadingList}>{loadingList ? "lade …" : "Neu laden"}</button
+    <button onclick={loadList} disabled={loadingList}>{loadingList ? "loading …" : "Reload"}</button
     >
   </div>
 
@@ -127,10 +127,10 @@
 
   {#if !items.length}
     <div class="empty">
-      <p>Noch keine Vorschläge.</p>
+      <p>No proposals yet.</p>
       <p class="muted small">
-        In Claude Code im Projektordner <code>/optimize</code> ausführen (optional mit Fokus, z. B.
-        <code>/optimize L10 erreichbar machen</code>).
+        Run <code>/optimize</code> in Claude Code in the project folder (optionally with a focus,
+        e.g. <code>/optimize make L10 reachable</code>).
       </p>
     </div>
   {:else}
@@ -143,14 +143,12 @@
               <span class="st st-{p.status}">{STATUS_LABEL[p.status]}</span>
               <span class="title">{p.title}</span>
               <span class="meta small">
-                {#if p.fehler}<span class="worse">Fehler</span>
-                {:else if p.gueltig === false}<span class="worse">ungültig</span>
+                {#if p.error}<span class="worse" title={p.error}>error</span>
+                {:else if p.valid === false}<span class="worse">invalid</span>
                 {:else if p.summary}
-                  W {p.summary.vorher.warn}→{p.summary.nachher.warn} · F {p.summary.vorher.error}→{p
-                    .summary.nachher.error}
-                  {#if p.kosten_delta}· Δ Kosten {p.kosten_delta > 0
-                      ? "+"
-                      : ""}{p.kosten_delta}{/if}
+                  W {p.summary.before.warn}→{p.summary.after.warn} · E {p.summary.before.error}→{p
+                    .summary.after.error}
+                  {#if p.cost_delta}· Δ cost {p.cost_delta > 0 ? "+" : ""}{p.cost_delta}{/if}
                 {/if}
               </span>
             </button>
@@ -160,31 +158,27 @@
 
       <div class="detail">
         {#if loadingSim}
-          <p class="muted">Simuliere …</p>
+          <p class="muted">Simulating …</p>
         {:else if sim}
           {@const pr = sim.proposal}
           <header>
             <h2>{pr.id}: {pr.title}</h2>
             <div class="actions">
               <span class="st st-{sim.status}">{STATUS_LABEL[sim.status]}</span>
-              <button onclick={() => setStatus("angenommen")} disabled={!sim.gueltig}
-                >Annehmen</button
-              >
-              <button onclick={() => setStatus("abgelehnt")}>Ablehnen</button>
-              {#if sim.status !== "neu"}<button onclick={() => setStatus("neu")}
-                  >Zurücksetzen</button
-                >{/if}
+              <button onclick={() => setStatus("accepted")} disabled={!sim.valid}>Accept</button>
+              <button onclick={() => setStatus("rejected")}>Reject</button>
+              {#if sim.status !== "new"}<button onclick={() => setStatus("new")}>Reset</button>{/if}
             </div>
           </header>
           <p class="muted small">
             {pr.category}{pr.author ? ` · ${pr.author}` : ""}{pr.created ? ` · ${pr.created}` : ""}
           </p>
 
-          {#if !sim.gueltig}
+          {#if !sim.valid}
             <div class="error-box">
-              <strong>Nicht gültig.</strong>
+              <strong>Not valid.</strong>
               <ul>
-                {#each [...sim.probleme, ...sim.constraint_verstoesse] as x, i (i)}<li>
+                {#each [...sim.problems, ...sim.constraint_violations] as x, i (i)}<li>
                     {x}
                   </li>{/each}
               </ul>
@@ -192,22 +186,22 @@
           {/if}
 
           <dl>
-            <dt>Begründung</dt>
+            <dt>Rationale</dt>
             <dd>{pr.rationale}</dd>
-            <dt>Erwarteter Effekt</dt>
+            <dt>Expected effect</dt>
             <dd>{pr.expected_effect}</dd>
-            <dt>Risiko</dt>
+            <dt>Risk</dt>
             <dd>{pr.risk}</dd>
           </dl>
 
-          <h3>Nachgerechnet</h3>
+          <h3>Verified</h3>
           <div class="sumrow">
             {#each ["error", "warn", "info"] as const as s (s)}
-              {@const a = sim.summary.vorher[s]}
-              {@const b = sim.summary.nachher[s]}
+              {@const a = sim.summary.before[s]}
+              {@const b = sim.summary.after[s]}
               <div class="sum">
                 <span class="muted small"
-                  >{s === "error" ? "Fehler" : s === "warn" ? "Warnungen" : "Hinweise"}</span
+                  >{s === "error" ? "Errors" : s === "warn" ? "Warnings" : "Notes"}</span
                 >
                 <strong>{a} → {b}</strong>
                 {#if b !== a}<span class={b < a ? "better" : "worse"}
@@ -221,8 +215,7 @@
             <thead>
               <tr>
                 <th></th>
-                {#each Object.keys(sim.kennzahlen) as p (p)}<th class="num"
-                    >{PROFILE_LABEL[p] ?? p}</th
+                {#each Object.keys(sim.metrics) as p (p)}<th class="num">{PROFILE_LABEL[p] ?? p}</th
                   >{/each}
               </tr>
             </thead>
@@ -230,10 +223,10 @@
               {#each Object.entries(METRIC_LABEL) as [k, [label, pct, lower]] (k)}
                 <tr>
                   <td>{label}</td>
-                  {#each Object.values(sim.kennzahlen) as m, i (i)}
+                  {#each Object.values(sim.metrics) as m, i (i)}
                     {@const d = m[k]}
                     <td class="num">
-                      {fmt(d.nachher, pct)}
+                      {fmt(d.after, pct)}
                       {#if d.delta}<span class="small {deltaClass(d.delta, lower)}"
                           >({d.delta > 0 ? "+" : ""}{pct
                             ? (100 * d.delta).toFixed(2)
@@ -246,32 +239,32 @@
             </tbody>
           </table>
 
-          {#if sim.findings.entfallen.length || sim.findings.neu.length || sim.findings.geaendert.length}
+          {#if sim.findings.removed.length || sim.findings.added.length || sim.findings.changed.length}
             <h3>Findings</h3>
             <ul class="fd">
-              {#each sim.findings.entfallen as f (f.id)}
-                <li class="better">− entfällt [{f.severity}] {f.message}</li>
+              {#each sim.findings.removed as f (f.id)}
+                <li class="better">− removed [{f.severity}] {f.message}</li>
               {/each}
-              {#each sim.findings.neu as f (f.id)}
-                <li class="worse">+ neu [{f.severity}] {f.message}</li>
+              {#each sim.findings.added as f (f.id)}
+                <li class="worse">+ new [{f.severity}] {f.message}</li>
               {/each}
-              {#each sim.findings.geaendert as f (f.id)}
-                <li>~ {f.id}: {f.nachher}</li>
+              {#each sim.findings.changed as f (f.id)}
+                <li>~ {f.id}: {f.after}</li>
               {/each}
             </ul>
           {/if}
 
-          {#each Object.entries(sim.vollstaendigkeit) as [sec, c] (sec)}
-            {#if c.geaendert.length}
-              <h3>Vollständigkeit: {sec}</h3>
+          {#each Object.entries(sim.completeness) as [sec, c] (sec)}
+            {#if c.changed.length}
+              <h3>Completeness: {sec}</h3>
               <table>
                 <tbody>
-                  {#each c.geaendert.slice(0, 20) as i (i.name)}
+                  {#each c.changed.slice(0, 20) as i (i.name)}
                     <tr>
                       <td><code>{i.name}</code></td>
                       <td class="small">{i.status[0] ?? "–"} → {i.status[1]}</td>
-                      <td class="num small">{i.kosten[0] ?? "–"} → {i.kosten[1] ?? "–"}</td>
-                      <td class="small muted">{i.weg?.join(" · ") ?? ""}</td>
+                      <td class="num small">{i.cost[0] ?? "–"} → {i.cost[1] ?? "–"}</td>
+                      <td class="small muted">{i.steps?.join(" · ") ?? ""}</td>
                     </tr>
                   {/each}
                 </tbody>
@@ -279,13 +272,13 @@
             {/if}
           {/each}
 
-          <h3>Vorher / Nachher</h3>
+          <h3>Before / after</h3>
           {#each changedLayers as { layer, highlight } (layer)}
             <div class="ba">
               <figure>
                 <figcaption style="--hue: {layerHue(layer)}">
                   <span class="chip">L{layer}</span>
-                  {LAYER_NAMES[layer] ?? ""} – vorher
+                  {LAYER_NAMES[layer] ?? ""} – before
                 </figcaption>
                 <Keyboard
                   layer={layout.layers[layer]}
@@ -296,10 +289,10 @@
               </figure>
               <figure>
                 <figcaption style="--hue: {layerHue(layer)}">
-                  <span class="chip">L{layer}</span> nachher
+                  <span class="chip">L{layer}</span> after
                 </figcaption>
                 <Keyboard
-                  layer={sim.layout_nachher.layers[layer]}
+                  layer={sim.layout_after.layers[layer]}
                   phys={layout.keyboard.keys}
                   compact
                   {highlight}
@@ -309,17 +302,17 @@
           {/each}
           {#if !changedLayers.length}
             <p class="muted small">
-              Keine sichtbare Tastenänderung (nur Combos, Macros oder Tap-Dance-Zeiten geändert).
+              No visible key change (only combos, macros or tap-dance timings changed).
             </p>
           {/if}
           <ul class="small muted">
-            {#each sim.geaenderte_tasten as k, i (i)}
+            {#each sim.changed_keys as k, i (i)}
               <li>
                 L{k.layer}[{k.row},{k.col}]:
-                {#if k.vorher === k.nachher}
-                  <code>{k.vorher}</code> – Tap-Dance-/Macro-Inhalt geändert
+                {#if k.before === k.after}
+                  <code>{k.before}</code> – tap-dance/macro content changed
                 {:else}
-                  <code>{k.vorher}</code> → <code>{k.nachher}</code>
+                  <code>{k.before}</code> → <code>{k.after}</code>
                 {/if}
               </li>
             {/each}
@@ -387,11 +380,11 @@
     padding: 0 8px;
     background: var(--code-bg);
   }
-  .st-angenommen {
+  .st-accepted {
     background: var(--hl-mod-bg);
     color: var(--hl-mod);
   }
-  .st-abgelehnt {
+  .st-rejected {
     background: var(--warn-bg);
     color: var(--error);
   }

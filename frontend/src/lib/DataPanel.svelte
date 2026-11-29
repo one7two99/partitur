@@ -8,12 +8,12 @@
   let { layout }: Props = $props();
 
   const RES_LABEL: Record<string, string> = {
-    tap_dance: "Tap-Dances",
+    tap_dance: "Tap dances",
     macro: "Macros",
     combo: "Combos",
-    key_override: "Key-Overrides",
-    alt_repeat_key: "Alt-Repeat-Keys",
-    layers: "Layer",
+    key_override: "Key overrides",
+    alt_repeat_key: "Alt repeat keys",
+    layers: "Layers",
   };
   const usedTds = $derived(layout.tap_dances.filter((t) => !t.empty));
   const usedMacros = $derived(layout.macros.filter((m) => !m.empty));
@@ -26,7 +26,7 @@
 
 <section class="grid">
   <div class="card">
-    <h3>Ressourcen</h3>
+    <h3>Resources</h3>
     <table>
       <tbody>
         {#each Object.entries(layout.resources) as [k, r] (k)}
@@ -34,20 +34,20 @@
             <td>{RES_LABEL[k] ?? k}</td>
             <td class="num">{r.used} / {r.total}</td>
             <td class="muted small">
-              {#if r.free?.length}frei: {r.free.join(", ")}{/if}
-              {#if r.empty?.length}leer: {r.empty.map((n) => `L${n}`).join(", ")}{/if}
+              {#if r.free?.length}free: {r.free.join(", ")}{/if}
+              {#if r.empty?.length}empty: {r.empty.map((n) => `L${n}`).join(", ")}{/if}
             </td>
           </tr>
         {/each}
       </tbody>
     </table>
     <p class="small" class:ok={layout.unknown_keycodes.length === 0}>
-      Unbekannte Keycodes: {layout.unknown_keycodes.length}
+      Unknown keycodes: {layout.unknown_keycodes.length}
     </p>
   </div>
 
   <div class="card">
-    <h3>QMK-Settings</h3>
+    <h3>QMK settings</h3>
     {#each settingGroups as [group, items] (group)}
       <h4>{group}</h4>
       <table>
@@ -57,14 +57,14 @@
               {#each Object.entries(s.flags) as [name, on] (name)}
                 <tr class:off={!on}>
                   <td>{name}</td>
-                  <td class="num">{on ? "an" : "aus"}</td>
+                  <td class="num">{on ? "on" : "off"}</td>
                 </tr>
               {/each}
             {:else}
               <tr>
                 <td>{s.name}</td>
                 <td class="num">
-                  {typeof s.value === "boolean" ? (s.value ? "an" : "aus") : s.value}
+                  {typeof s.value === "boolean" ? (s.value ? "on" : "off") : s.value}
                   {s.unit ?? ""}
                 </td>
               </tr>
@@ -76,7 +76,7 @@
   </div>
 
   <div class="card wide">
-    <h3>Tap-Dances ({usedTds.length})</h3>
+    <h3>Tap dances ({usedTds.length})</h3>
     <table>
       <thead>
         <tr><th>#</th><th>Tap</th><th>Hold</th><th>Double-Tap</th><th>Tap-Hold</th><th>ms</th></tr>
@@ -100,14 +100,15 @@
   <div class="card wide">
     <h3>Macros ({usedMacros.length})</h3>
     <table>
-      <thead><tr><th>#</th><th>Ergebnis</th><th>Aktionen</th></tr></thead>
+      <thead><tr><th>#</th><th>Result</th><th>Actions</th></tr></thead>
       <tbody>
         {#each usedMacros as m (m.index)}
           <tr>
             <td class="muted">M{m.index}</td>
             <td>
               <code class="preview">{m.preview}</code>
-              {#if m.uncertain}<span class="warn small" title={m.notes?.join("\n")}>⚠ unsicher</span
+              {#if m.uncertain}<span class="warn small" title={m.notes?.join("\n")}
+                  >⚠ uncertain</span
                 >{/if}
             </td>
             <td class="muted small"><code>{JSON.stringify(m.steps)}</code></td>

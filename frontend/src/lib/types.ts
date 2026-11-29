@@ -1,4 +1,4 @@
-// Spiegelt die JSON-Struktur von GET /api/layout (backend/partitur/engine/model.py).
+// Mirrors the JSON structure of GET /api/layout (backend/partitur/engine/model.py).
 
 export type OutputKind =
   | "char"
@@ -127,7 +127,7 @@ export interface KeybrSummary {
   filtered: { sessions: number; avg_wpm: number; first: string | null; last: string | null };
 }
 
-// ---------------------------------------------------------------- Analyse (GET /api/analysis)
+// ---------------------------------------------------------------- Analysis (GET /api/analysis)
 
 export interface WayKey {
   layer: number;
@@ -190,20 +190,20 @@ export interface CompletenessSection {
 export interface Metrics {
   profile: string;
   name: string;
-  abdeckung: {
-    abgedeckt: number;
-    fehlend: number;
-    ausserhalb_zielzeichensatz: number;
-    fehlende_zeichen: Record<string, number>;
+  coverage: {
+    covered: number;
+    missing: number;
+    outside_target_charset: number;
+    missing_chars: Record<string, number>;
   };
-  kosten_pro_zeichen: number | null;
-  layer_zugriffe_pro_1000: number;
-  modifier_pro_1000: number;
-  tottasten_aufloesungen_pro_1000: number;
-  same_finger_bigramme: number | null;
-  handwechselrate: number | null;
-  layer_wechsel_pro_1000: number | null;
-  fingerlast: Record<string, number>;
+  cost_per_char: number | null;
+  layer_accesses_per_1000: number;
+  modifiers_per_1000: number;
+  dead_key_resolutions_per_1000: number;
+  same_finger_bigrams: number | null;
+  hand_alternation_rate: number | null;
+  layer_switches_per_1000: number | null;
+  finger_load: Record<string, number>;
 }
 
 export interface NavEdge {
@@ -234,7 +234,7 @@ export interface Report {
   };
 }
 
-// ---------------------------------------------------------------- Tippdaten (GET /api/typing)
+// ---------------------------------------------------------------- Typing data (GET /api/typing)
 
 export interface HeatKey {
   char: string;
@@ -275,7 +275,7 @@ export interface WeakGroup {
 
 export interface TypingData {
   heatmap: { keys: HeatKey[]; unmapped: string[] };
-  schwachstellen: { keys: WeakKey[]; fingers: WeakGroup[]; rows: WeakGroup[]; types: WeakGroup[] };
+  weaknesses: { keys: WeakKey[]; fingers: WeakGroup[]; rows: WeakGroup[]; types: WeakGroup[] };
   trends: {
     bucket: string;
     overall: {
@@ -293,33 +293,33 @@ export interface TypingData {
       chars: Record<string, (number | null)[]>;
     };
   };
-  td_effekt: {
-    fazit: string[];
-    regression: { koeffizienten_ms: Record<string, number>; r2: number; n: number } | null;
-    gleicher_finger: {
-      gruppe: string;
+  td_effect: {
+    conclusion: string[];
+    regression: { coefficients_ms: Record<string, number>; r2: number; n: number } | null;
+    same_finger: {
+      group: string;
       td: string;
       normal: string;
       td_ms: number;
       normal_ms: number;
-      differenz_ms: number;
+      diff_ms: number;
     }[];
-    aeren_vergleich: {
-      pro_art: Record<string, { faktor: number; zeichen: string }>;
-      pro_zeichen: {
+    era_comparison: {
+      per_type: Record<string, { factor: number; chars: string }>;
+      per_char: {
         char: string;
         type: string;
-        jetzt_ms: number;
-        vorher_ms: number;
-        faktor: number;
+        now_ms: number;
+        before_ms: number;
+        factor: number;
       }[];
     } | null;
   };
 }
 
-// ---------------------------------------------------------------- Vorschläge
+// ---------------------------------------------------------------- Proposals
 
-export type ProposalStatus = "neu" | "angenommen" | "abgelehnt";
+export type ProposalStatus = "new" | "accepted" | "rejected";
 
 export interface ProposalItem {
   id: string;
@@ -328,15 +328,16 @@ export interface ProposalItem {
   status: ProposalStatus;
   file: string | null;
   mtime: number | null;
-  gueltig?: boolean;
-  summary?: { vorher: Record<Severity, number>; nachher: Record<Severity, number> };
-  kosten_delta?: number | null;
-  fehler?: string;
+  status_changed_at?: string | null;
+  valid?: boolean;
+  summary?: { before: Record<Severity, number>; after: Record<Severity, number> };
+  cost_delta?: number | null;
+  error?: string;
 }
 
 export interface MetricDelta {
-  vorher: number | null;
-  nachher: number | null;
+  before: number | null;
+  after: number | null;
   delta: number | null;
 }
 
@@ -353,31 +354,34 @@ export interface Simulation {
     addresses?: string[];
   };
   status: ProposalStatus;
-  gueltig: boolean;
-  probleme: string[];
-  constraint_verstoesse: string[];
-  summary: { vorher: Record<Severity, number>; nachher: Record<Severity, number> };
-  kennzahlen: Record<string, Record<string, MetricDelta>>;
+  valid: boolean;
+  problems: string[];
+  constraint_violations: string[];
+  summary: { before: Record<Severity, number>; after: Record<Severity, number> };
+  /** Delta shape: profile -> metric -> before/after/delta (differs from Report.metrics). */
+  metrics: Record<string, Record<string, MetricDelta>>;
   findings: {
-    neu: Finding[];
-    entfallen: Finding[];
-    geaendert: { id: string; vorher: string; nachher: string; severity: Severity[] }[];
+    added: Finding[];
+    removed: Finding[];
+    changed: { id: string; before: string; after: string; severity: Severity[] }[];
   };
-  vollstaendigkeit: Record<
+  /** Delta shape per section (differs from Report.completeness). */
+  completeness: Record<
     string,
     {
-      vorher: Record<string, number>;
-      nachher: Record<string, number>;
-      geaendert: {
+      before: Record<string, number>;
+      after: Record<string, number>;
+      changed: {
         name: string;
         status: (string | null)[];
-        kosten: (number | null)[];
-        weg: string[] | null;
+        cost: (number | null)[];
+        steps: string[] | null;
       }[];
     }
   >;
-  geaenderte_tasten: { layer: number; row: number; col: number; vorher: string; nachher: string }[];
-  layout_nachher: Layout;
+  changed_keys: { layer: number; row: number; col: number; before: string; after: string }[];
+  layout_after: Layout;
+  simulated_at?: string;
 }
 
 // ---------------------------------------------------------------- Export

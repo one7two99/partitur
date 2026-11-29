@@ -1,7 +1,7 @@
-"""Eigene Korpora (Opt-in): Texte und Shell-History -> aggregierte Zeichen-/Bigramm-Zähler.
+"""Own corpora (opt-in): texts and shell history -> aggregated character/bigram counts.
 
-Datenschutz: Es werden ausschließlich Zähler gespeichert (``<data>/cache/corpus_own.json``),
-nie Rohzeilen. Der Import läuft nur auf ausdrücklichen Aufruf (``partitur corpus-import``).
+Privacy: only counts are stored (``<data>/cache/corpus_own.json``), never raw lines.
+The import only runs when explicitly invoked (``partitur corpus-import``).
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ def _count(texts: list[str]) -> tuple[Counter[str], Counter[str]]:
 
 
 def parse_shell_history(text: str) -> list[str]:
-    """Befehle aus fish-, zsh- (extended) oder bash-History; jeder Befehl endet mit Enter."""
+    """Commands from fish, zsh (extended) or bash history; every command ends with Enter."""
     lines = text.splitlines()
     if any(ln.startswith("- cmd: ") for ln in lines[:50]):  # fish
         cmds = []
@@ -59,32 +59,32 @@ def parse_shell_history(text: str) -> list[str]:
     for ln in lines:
         m = re.match(r"^: \d+:\d+;(.*)$", ln)  # zsh extended history
         cmd = m.group(1) if m else ln
-        if cmd.strip() and not re.fullmatch(r"#\d+", cmd.strip()):  # bash-Zeitstempel
+        if cmd.strip() and not re.fullmatch(r"#\d+", cmd.strip()):  # bash timestamp
             out.append(cmd + "\n")
     return out
 
 
 def import_corpus(corpus_dir: Path, cache_dir: Path) -> dict[str, Any]:
-    """Liest corpus_dir/*.txt und corpus_dir/shell_history, schreibt nur Zähler."""
+    """Reads corpus_dir/*.txt and corpus_dir/shell_history, writes counts only."""
     texts: list[str] = []
-    sources: dict[str, Any] = {"texte": 0, "shell_befehle": 0}
+    sources: dict[str, Any] = {"texts": 0, "shell_commands": 0}
     for p in sorted(corpus_dir.glob("*.txt")):
         t = p.read_text(encoding="utf-8", errors="replace").translate(TYPO)
         texts.append(re.sub(r"\n{2,}", "\n", t))
-        sources["texte"] += 1
+        sources["texts"] += 1
     shell: list[str] = []
     hist = corpus_dir / "shell_history"
     if hist.exists():
         shell = parse_shell_history(hist.read_text(encoding="utf-8", errors="replace"))
-        sources["shell_befehle"] = len(shell)
+        sources["shell_commands"] = len(shell)
     if not texts and not shell:
-        raise FileNotFoundError(f"Keine Korpus-Dateien in {corpus_dir} (*.txt, shell_history)")
+        raise FileNotFoundError(f"No corpus files in {corpus_dir} (*.txt, shell_history)")
     chars, bigrams = _count(texts + shell)
     doc = {
         "id": "own",
-        "name": "Eigene Texte/Shell",
-        "note": "Nur aggregierte Zähler, keine Rohdaten.",
-        "sources": sources | {"erstellt": datetime.now(UTC).isoformat(timespec="seconds")},
+        "name": "Own texts/shell",
+        "note": "Aggregated counts only, no raw data.",
+        "sources": sources | {"created": datetime.now(UTC).isoformat(timespec="seconds")},
         "total_chars": sum(chars.values()),
         "total_bigrams": sum(bigrams.values()),
         "chars": dict(chars.most_common()),
@@ -92,4 +92,4 @@ def import_corpus(corpus_dir: Path, cache_dir: Path) -> dict[str, Any]:
     }
     cache_dir.mkdir(parents=True, exist_ok=True)
     (cache_dir / OWN_FILE).write_text(json.dumps(doc, ensure_ascii=False) + "\n", encoding="utf-8")
-    return {"zeichen": doc["total_chars"], **sources}
+    return {"chars": doc["total_chars"], **sources}

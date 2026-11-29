@@ -9,7 +9,7 @@
     dash?: boolean;
   }
   interface Props {
-    x: number[]; // Unix-Sekunden
+    x: number[]; // Unix seconds
     series: Series[];
     yLabel?: string;
     markers?: { x: number; label: string }[];

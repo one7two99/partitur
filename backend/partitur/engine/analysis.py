@@ -1,4 +1,4 @@
-"""Analyse: Erzeugungsgraph, Vollständigkeit, Kennzahlen, Findings – als ein Report."""
+"""Analysis: generation graph, completeness, metrics, findings – as a single report."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ def _status(w: Way | None) -> str:
     return "cumbersome" if w.cumbersome else "covered"
 
 
-# --------------------------------------------------------------------------- Vollständigkeit
+# --------------------------------------------------------------------------- Completeness
 
 
 def completeness(g: Graph) -> dict[str, Any]:
@@ -73,7 +73,7 @@ def completeness(g: Graph) -> dict[str, Any]:
                 "alternatives": [x.to_json() for x in cands[1 : MAX_ALTERNATIVES + 1]],
             }
         )
-    out["functions"] = {"name": "Funktionen", "items": fitems, **_counts(fitems)}
+    out["functions"] = {"name": "Functions", "items": fitems, **_counts(fitems)}
 
     sitems = []
     for s in load_shortcuts():
@@ -115,9 +115,9 @@ def completeness_findings(comp: dict[str, Any], constraints: list[Constraint]) -
                     id=f"missing-{cid}",
                     severity="error" if in_goal else "warn",
                     category="completeness",
-                    message=f"{sec['name']}: {len(missing)} nicht erreichbar: "
+                    message=f"{sec['name']}: {len(missing)} unreachable: "
                     + " ".join(repr(i[key]) if key == "char" else i[key] for i in missing),
-                    evidence={"fehlend": [i[key] for i in missing]},
+                    evidence={"missing": [i[key] for i in missing]},
                     constraint=goal.id if in_goal and goal else None,
                 )
             )
@@ -128,13 +128,13 @@ def completeness_findings(comp: dict[str, Any], constraints: list[Constraint]) -
                     severity="warn" if cid in TARGET_SETS else "info",
                     category="completeness",
                     positions=[k for i in cumbersome for k in _final_positions(i["best"])],
-                    message=f"{sec['name']}: {len(cumbersome)} nur umständlich erreichbar "
-                    "(Kosten > 5 oder ≥ 3 gehaltene Tasten): "
+                    message=f"{sec['name']}: {len(cumbersome)} only cumbersome to reach "
+                    "(cost > 5 or ≥ 3 held keys): "
                     + ", ".join(f"{i[key]} ({i['best']['cost']})" for i in cumbersome),
-                    evidence={"umstaendlich": {i[key]: i["best"]["steps"] for i in cumbersome}},
+                    evidence={"cumbersome": {i[key]: i["best"]["steps"] for i in cumbersome}},
                 )
             )
-    # Hypothese B6: € § ° ² ³ µ
+    # Hypothesis B6: € § ° ² ³ µ
     items = {i["char"]: i for i in comp["de"]["items"]}
     b6 = {c: items[c] for c in B6_CHARS if c in items}
     hard = [c for c, i in b6.items() if i["status"] != "covered"]
@@ -146,7 +146,7 @@ def completeness_findings(comp: dict[str, Any], constraints: list[Constraint]) -
             positions=[k for i in b6.values() if i["best"] for k in _final_positions(i["best"])],
             message="€ § ° ² ³ µ: "
             + "; ".join(f"{c} {_short(i)}" for c, i in b6.items())
-            + (f" – unbequem: {' '.join(hard)}" if hard else " – alle bequem erreichbar"),
+            + (f" – inconvenient: {' '.join(hard)}" if hard else " – all comfortably reachable"),
             evidence={c: (i["best"]["steps"] if i["best"] else None) for c, i in b6.items()},
             hypothesis="B6",
         )
@@ -157,8 +157,8 @@ def completeness_findings(comp: dict[str, Any], constraints: list[Constraint]) -
 def _short(i: dict[str, Any]) -> str:
     b = i["best"]
     if not b:
-        return "fehlt"
-    return f"{b['cost']} ({b['held']} gehalten, {'L' + str(b['layer'])})"
+        return "missing"
+    return f"{b['cost']} ({b['held']} held, {'L' + str(b['layer'])})"
 
 
 def _final_positions(best: dict[str, Any] | None) -> list[dict[str, int]]:
@@ -167,7 +167,7 @@ def _final_positions(best: dict[str, Any] | None) -> list[dict[str, int]]:
     return [pos(k["layer"], k["row"], k["col"]) for k in best["keys"] if k["role"] == "final"]
 
 
-# --------------------------------------------------------------------------- Kennzahlen
+# --------------------------------------------------------------------------- Metrics
 
 
 def metrics(g: Graph, ft: FreqTable) -> dict[str, Any]:
@@ -193,8 +193,8 @@ def metrics(g: Graph, ft: FreqTable) -> dict[str, Any]:
         cost_sum += p * w.cost
         layer_sum += p * (1 if any(t for t in w.access.triggers) else 0)
         mod_sum += p * len(w.mods)
-        dead_sum += p * (1 if "tottaste" in w.flags else 0)
-        for k in w.keys():  # noqa: SIM118 – Way.keys() ist eine Methode, kein dict
+        dead_sum += p * (1 if "dead_key" in w.flags else 0)
+        for k in w.keys():  # noqa: SIM118 – Way.keys() is a method, not a dict
             pk = g.model.keyboard.key_at(k["row"], k["col"])
             if pk:
                 finger_load[f"{pk.hand}-{pk.finger}"] += p
@@ -220,22 +220,22 @@ def metrics(g: Graph, ft: FreqTable) -> dict[str, Any]:
     return {
         "profile": ft.id,
         "name": ft.name,
-        "abdeckung": {
-            "abgedeckt": round(covered_p, 4),
-            "fehlend": round(missing_p, 5),
-            "ausserhalb_zielzeichensatz": round(outside_p, 4),
-            "fehlende_zeichen": {
+        "coverage": {
+            "covered": round(covered_p, 4),
+            "missing": round(missing_p, 5),
+            "outside_target_charset": round(outside_p, 4),
+            "missing_chars": {
                 c: round(p * 1000, 3) for c, p in sorted(missing_chars.items(), key=lambda x: -x[1])
             },
         },
-        "kosten_pro_zeichen": round(cost_sum / covered_p, 3) if covered_p else None,
-        "layer_zugriffe_pro_1000": round(layer_sum * per, 1),
-        "modifier_pro_1000": round(mod_sum * per, 1),
-        "tottasten_aufloesungen_pro_1000": round(dead_sum * per, 2),
-        "same_finger_bigramme": round(sfb / total_b, 4) if total_b else None,
-        "handwechselrate": round(alt / total_b, 4) if total_b else None,
-        "layer_wechsel_pro_1000": round(1000 * switch / total_b, 1) if total_b else None,
-        "fingerlast": {k: round(v / lt, 4) for k, v in sorted(finger_load.items())},
+        "cost_per_char": round(cost_sum / covered_p, 3) if covered_p else None,
+        "layer_accesses_per_1000": round(layer_sum * per, 1),
+        "modifiers_per_1000": round(mod_sum * per, 1),
+        "dead_key_resolutions_per_1000": round(dead_sum * per, 2),
+        "same_finger_bigrams": round(sfb / total_b, 4) if total_b else None,
+        "hand_alternation_rate": round(alt / total_b, 4) if total_b else None,
+        "layer_switches_per_1000": round(1000 * switch / total_b, 1) if total_b else None,
+        "finger_load": {k: round(v / lt, 4) for k, v in sorted(finger_load.items())},
     }
 
 
@@ -314,10 +314,10 @@ def analyze(
         "navigation": nav_graph(g),
         "access": {str(k): [p.to_json() for p in v] for k, v in sorted(g.access.items())},
         "resources": model.resources(),
-        "keybr_filter": "en-colemak-dh-matrix, letzte 1000 Sessions" if keybr else None,
+        "keybr_filter": "en-colemak-dh-matrix, last 1000 sessions" if keybr else None,
     }
 
 
 def generation_graph(g: Graph, limit: int = 3) -> dict[str, list[dict[str, Any]]]:
-    """Kompakter Erzeugungsgraph für report.json: pro Ziel die besten Wege."""
+    """Compact generation graph for report.json: the best ways per target."""
     return {t: [w.to_json() for w in ws[:limit]] for t, ws in sorted(g.ways.items())}

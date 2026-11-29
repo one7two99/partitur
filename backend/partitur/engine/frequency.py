@@ -1,4 +1,4 @@
-"""Häufigkeitsmodelle (Zeichen und Bigramme) und ihre Mischung."""
+"""Frequency models (characters and bigrams) and their mix."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from typing import Any
 from .profiles import data_dir, home_dir
 
 PROFILES = ("de", "en", "shell")
-OWN = "own"  # eigenes Korpus (Opt-in, data/cache/corpus_own.json)
+OWN = "own"  # own corpus (opt-in, data/cache/corpus_own.json)
 DEFAULT_MIX = {"de": 0.4, "en": 0.3, "shell": 0.3}
 
 
@@ -19,8 +19,8 @@ DEFAULT_MIX = {"de": 0.4, "en": 0.3, "shell": 0.3}
 class FreqTable:
     id: str
     name: str
-    chars: dict[str, float]  # Wahrscheinlichkeit pro Zeichen (Summe 1)
-    bigrams: dict[str, float]  # Wahrscheinlichkeit pro Bigramm (bezogen auf alle Bigramme)
+    chars: dict[str, float]  # probability per character (sums to 1)
+    bigrams: dict[str, float]  # probability per bigram (relative to all bigrams)
     sources: Any
 
 

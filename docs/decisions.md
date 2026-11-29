@@ -1,96 +1,104 @@
-# Entscheidungen und Annahmen
+# Decisions and assumptions
 
-Festgehaltene Antworten auf die offenen Punkte der Work-Order (Abschnitt 12) und
-Annahmen, die beim Bauen getroffen wurden.
+Recorded answers to the open points of the work order (section 12) and assumptions made
+during the build.
 
-## Von Philipp entschieden (2026-11-29)
+## Decided by Philipp (2026-11-29)
 
-| Punkt | Entscheidung |
+| Point | Decision |
 |---|---|
-| Host-Layout | US-International mit Tottasten, xkb `us(intl)` |
-| Daumen | links außen Space, innen Tab; rechts innen Enter, außen Backspace |
-| Repo-Ort | eigenes Repo `partitur` (Git-Autor `one7two99`) |
-| Startgewichtung DE/EN/Shell | 40/30/30 |
-| Shell-History als Korpus | ja, als Opt-in (nur aggregierte Zähler) |
-| L10 absichtlich stillgelegt? | ja, nur als `info` melden (Cadence-README: *„in firmware without a trigger by user choice“*) |
-| Gesperrte Constraints | Daumenbelegung L0 gesperrt; übrige 5.7-Kandidaten bleiben ungesperrt |
-| Weitere Regeln (aus der Cadence-Doku) | gesperrt: innere Spalte nie Hold/Layer (keine seitlichen Bewegungen), NEIO = Pfeile auf Richtungs-Layern, beidseitige Trigger für beidhändige Layer |
-| Ziel Vollständigkeit | Cadence muss eine vollständige Tastatur für Deutsch und Englisch abbilden; fehlende Zeichen sind `error` |
+| Host layout | US International with dead keys, xkb `us(intl)` |
+| Thumbs | left outer Space, inner Tab; right inner Enter, outer Backspace |
+| Repo location | separate repo `partitur` (Git author `one7two99`) |
+| Initial weighting DE/EN/Shell | 40/30/30 |
+| Shell history as corpus | yes, as opt-in (aggregated counts only) |
+| L10 intentionally dormant? | yes, report only as `info` (Cadence README: *"in firmware without a trigger by user choice"*) |
+| Locked constraints | L0 thumb assignment locked; the other 5.7 candidates stay unlocked |
+| Further rules (from the Cadence docs) | locked: inner column never hold/layer (no lateral movements), NEIO = arrows on direction layers, bilateral triggers for two-handed layers |
+| Completeness goal | Cadence must provide a complete keyboard for German and English; missing characters are `error` |
 
-## Annahmen (Phase 1)
+## Decided by Philipp (2026-11-29): project language
 
-- **Host-Profile** werden aus den xkb-Daten des Entwicklungsrechners generiert
-  (`scripts/gen_host_profiles.py`: `setxkbmap -print | xkbcomp`, Compose-Tabelle
-  `en_US.UTF-8`). Tottasten-Kompositionen folgen der X11-Compose-Datei, z. B.
-  `' + s = ś`, `' + c = ć`. Eingabemethoden wie IBus können abweichen.
-- **Tottaste ohne passende Komposition** (z. B. `~` + `/`): Das Ergebnis hängt von der
-  Eingabemethode ab. Das Tool gibt dann „Literal + Zeichen“ aus und markiert es als
-  `uncertain`.
-- **AltGr** = `RALT` (xkb `level3(ralt_switch)`), `LALT` ist nie AltGr.
-- **KC_TRNS** fällt auf Layer 0 durch (Annahme: Layer wurde aus dem Basis-Layer aktiviert).
-- **Ziffernblock-Keycodes** (`KC_KP_*`) werden mit aktivem NumLock aufgelöst.
-- **Geometrie**: Spaltenversatz aus der Vial-Definition `ferris/sweep`; die Daumenpositionen
-  sind für die Darstellung angenähert.
-- **Firmware** (aus dem Cadence-Repo, `rules.mk`): `CAPS_WORD_ENABLE = no`,
-  `REPEAT_KEY_ENABLE = yes`, `ALT_REPEAT_KEY_ENABLE = yes`. Relevant für die
-  Vollständigkeitsprüfung in Phase 2.
+| Point | Decision |
+|---|---|
+| Project language | the whole project switches to English (app, docs, commits, working language); English only, no i18n |
+| Proposal status values | renamed `neu`/`angenommen`/`abgelehnt` → `new`/`accepted`/`rejected`; existing `data/proposals/state.json` is migrated transparently (legacy values are read and rewritten in English on the next write) |
+| IDs | finding IDs and `B<n>` hypothesis IDs stay unchanged |
+| `prompts/` | removed from the repo and git-ignored; the original (German) work order stays local only |
 
-## Annahmen (Phase 2)
+## Assumptions (phase 1)
 
-- **Kostenmodell** (`engine/reach.py`, Einheiten: Home-Row-Zeigefinger-Tap = 1.0):
-  Position (Effort-Grid) + Tap-Dance-Zustand (Hold +0.6, Double-Tap +0.9, Tap-Hold +1.2)
-  + Layer-Zugang (0.3 + Hold-Aufwand des Fingers, Tapping Term ≥ 400 ms +0.5,
-  Einrasten +1.0) + Modifier (0.3 + Hold-Aufwand, per Tap-Dance +0.2)
-  + gleiche Hand wie die Zieltaste (+0.4 je gehaltene Taste) + Akkord (+0.5 je gehaltene
-  Taste ab der zweiten) + Tottasten-Auflösung (Space-Tap +0.2) bzw. Komposition.
-- **„Umständlich“** = Kosten > 5 oder ≥ 3 gleichzeitig gehaltene Tasten.
-- **Unmöglich** (verworfen): Zieltaste = gehaltene Taste oder derselbe Finger hält und tippt.
-  Ein Daumen bedient nie zwei Tasten gleichzeitig.
-- **Modifier-Quellen**: Home-Row-Mods des Default-Layers (vor dem Layer-Trigger gehalten)
-  und Modifier-Tasten auf dem aktiven Layer. Bei mehreren Quellen gewinnt die günstigste,
-  bevorzugt auf der Gegenhand.
-- **AltGr** zählt bei Shortcuts nicht als Alt (unter `us(intl)` ist RAlt = AltGr).
-- **Layer-Zugang** wird bis Tiefe 2 gesucht; nach einem Einrasten (DF/TO) gelten die
-  vorherigen Holds als losgelassen.
-- **Kennzahlen** nutzen pro Zeichen den günstigsten Weg. Wer `'` über die Basis-Tottaste
-  tippt, hat in der Praxis mehr Tottasten-Auflösungen, als die Kennzahl zeigt.
-- **Tap-Dance-Latenz**: Vial-Tap-Dances entscheiden nach Ablauf des Tapping Terms oder
-  bei Unterbrechung durch die nächste Taste. Das Tool misst keine Latenz, es meldet die
-  Konstellation und stellt keybr-Werte daneben.
+- **Host profiles** are generated from the xkb data of the development machine
+  (`scripts/gen_host_profiles.py`: `setxkbmap -print | xkbcomp`, Compose table
+  `en_US.UTF-8`). Dead-key compositions follow the X11 Compose file, e.g.
+  `' + s = ś`, `' + c = ć`. Input methods such as IBus may differ.
+- **Dead key without a matching composition** (e.g. `~` + `/`): the result depends on the
+  input method. The tool then outputs "literal + character" and marks it as `uncertain`.
+- **AltGr** = `RALT` (xkb `level3(ralt_switch)`), `LALT` is never AltGr.
+- **KC_TRNS** falls through to layer 0 (assumption: the layer was activated from the base
+  layer).
+- **Keypad keycodes** (`KC_KP_*`) are resolved with NumLock active.
+- **Geometry**: column stagger from the Vial definition `ferris/sweep`; the thumb positions
+  are approximated for display.
+- **Firmware** (from the Cadence repo, `rules.mk`): `CAPS_WORD_ENABLE = no`,
+  `REPEAT_KEY_ENABLE = yes`, `ALT_REPEAT_KEY_ENABLE = yes`. Relevant for the completeness
+  check in phase 2.
 
-## Annahmen (Phase 3)
+## Assumptions (phase 2)
 
-- **Tastenart** für keybr-Zeichen: Taste, auf der das Zeichen getippt wird (L0; Ziffern
-  über L3). `td_hrm` = Tap-Dance mit Modifier-Hold, `td_layer` = Tap-Dance mit Layer-Hold
-  oder Tap-Hold (auch Space), `normal` = einfacher Keycode.
-- **Tap-Dance-Effekt** wird dreifach geschätzt, nicht vorausgesetzt:
-  1. gleicher Finger: Tap-Dance- vs. normale Tasten,
-  2. gewichtete Regression `ms ~ Finger + Reihe + td_hrm + td_layer` (Gewicht = Treffer,
-     nur Kleinbuchstaben mit ≥ 20 Treffern),
-  3. Ären-Vergleich: derselbe Buchstabe jetzt (letzte 1000 Matrix-Sessions) vs. die letzten
-     1000 Sessions der Wide-Ära (andere Tastatur, ohne Tap-Dance). Das neutralisiert die
-     Schwierigkeit des Buchstabens, nicht aber Lerneffekte und Geometriewechsel.
-- **Schwachstellen-Rang** = 0,7 · z(ms) + 0,3 · z(Fehlerrate).
-- **Trends**: Wochen nach SQLite `%Y-%W`; Gesamt-WPM über alle Layouts, gewichtet mit
-  Session-Länge.
-- **Combos** werden über die Keycodes auf L0 an Positionen gebunden; Kosten
-  0,5 + 0,6 · Summe der Tap-Kosten. Gleicher Finger nur bei benachbarten Tasten.
-- **Vorschläge** sind ungültig bei: falschem `from`, unbekannten Keycodes, Änderungen an
-  gesperrten Positionen bzw. deren Tap-Dances, Verletzung gesperrter Regeln.
-- **Shell-History**: erkannt werden fish (`- cmd:`), zsh (extended) und bash; gespeichert
-  werden nur Zähler in `data/cache/corpus_own.json`.
+- **Cost model** (`engine/reach.py`, unit: home-row index-finger tap = 1.0):
+  position (effort grid) + tap-dance state (hold +0.6, double-tap +0.9, tap-hold +1.2)
+  + layer access (0.3 + the finger's hold effort, tapping term ≥ 400 ms +0.5,
+  lock +1.0) + modifier (0.3 + hold effort, via tap dance +0.2)
+  + same hand as the target key (+0.4 per held key) + chord (+0.5 per held key from the
+  second one on) + dead-key resolution (Space tap +0.2) or composition.
+- **"Cumbersome"** = cost > 5 or ≥ 3 keys held simultaneously.
+- **Impossible** (discarded): target key = held key, or the same finger holds and taps.
+  A thumb never operates two keys at the same time.
+- **Modifier sources**: home-row mods of the default layer (held before the layer trigger)
+  and modifier keys on the active layer. With several sources the cheapest wins, preferably
+  on the opposite hand.
+- **AltGr** does not count as Alt for shortcuts (under `us(intl)`, RAlt = AltGr).
+- **Layer access** is searched up to depth 2; after a lock (DF/TO) the previous holds are
+  considered released.
+- **Metrics** use the cheapest way per character. Anyone who types `'` via the base-layer
+  dead key has more dead-key resolutions in practice than the metric shows.
+- **Tap-dance latency**: Vial tap dances decide when the tapping term expires or when
+  interrupted by the next key. The tool does not measure latency; it reports the
+  constellation and puts keybr values next to it.
 
-## Annahmen (Phase 4)
+## Assumptions (phase 3)
 
-- **Export** wendet die angenommenen Vorschläge in ID-Reihenfolge auf eine Kopie an; jeder
-  Konflikt (falsches `from`, zwei Vorschläge auf derselben Position, unbekannte Keycodes)
-  bricht ab, ohne etwas zu schreiben. Bestehende Exportdateien werden nie überschrieben.
-- **Versionsstufe** nach Cadence `VERSIONING.md`: jede Änderung auf L0 (auch ein
-  Tap-Dance, der auf L0 liegt) = MAJOR; leere Position/neuer Tap-Dance/neues Macro/neue
-  Combo = MINOR; sonst PATCH. Überschreibbar per `--bump`.
-- **Changelog** im Format des Cadence-Repos (Englisch, Positionsnamen wie `L1 Y-pos`);
-  Begründung, Effekt und Risiko werden aus dem Vorschlag übernommen (in dessen Sprache).
-- **Vial-Kompatibilität**: Vial liest Wrapper wie `RSA(kc)` über seinen Ausdrucks-Parser
-  (`any_keycode.py`), speichert sie aber als Hex (`0x16..`), wenn sie nicht in der
-  Wrapper-Liste der Oberfläche stehen. `scripts/vial_check.py` prüft das mit dem
-  Original-Code (vial-gui `aef8222`).
+- **Key type** for keybr characters: the key on which the character is typed (L0; digits via
+  L3). `td_hrm` = tap dance with modifier hold, `td_layer` = tap dance with layer hold or
+  tap-hold (including Space), `normal` = plain keycode.
+- The **tap-dance effect** is estimated three ways, not presupposed:
+  1. same finger: tap-dance vs. normal keys,
+  2. weighted regression `ms ~ finger + row + td_hrm + td_layer` (weight = hits, lowercase
+     letters with ≥ 20 hits only),
+  3. era comparison: the same letter now (last 1000 matrix sessions) vs. the last 1000
+     sessions of the Wide era (different keyboard, no tap dances). This neutralizes the
+     difficulty of the letter, but not learning effects and the change of geometry.
+- **Weakness rank** = 0.7 · z(ms) + 0.3 · z(error rate).
+- **Trends**: weeks per SQLite `%Y-%W`; overall WPM across all layouts, weighted by session
+  length.
+- **Combos** are bound to positions via the keycodes on L0; cost
+  0.5 + 0.6 · sum of the tap costs. Same finger only for adjacent keys.
+- **Proposals** are invalid if: wrong `from`, unknown keycodes, changes to locked positions
+  or their tap dances, violation of locked rules.
+- **Shell history**: fish (`- cmd:`), zsh (extended) and bash are recognized; only counts
+  are stored, in `data/cache/corpus_own.json`.
+
+## Assumptions (phase 4)
+
+- **Export** applies the accepted proposals to a copy in ID order; any conflict (wrong
+  `from`, two proposals on the same position, unknown keycodes) aborts without writing
+  anything. Existing export files are never overwritten.
+- **Version level** per Cadence `VERSIONING.md`: any change on L0 (including a tap dance
+  that sits on L0) = MAJOR; empty position/new tap dance/new macro/new combo = MINOR;
+  otherwise PATCH. Can be overridden with `--bump`.
+- **Changelog** in the format of the Cadence repo (English, position names like `L1 Y-pos`);
+  rationale, effect and risk are taken from the proposal (in its language).
+- **Vial compatibility**: Vial reads wrappers like `RSA(kc)` via its expression parser
+  (`any_keycode.py`), but saves them as hex (`0x16..`) if they are not in the UI's wrapper
+  list. `scripts/vial_check.py` checks this with the original code (vial-gui `aef8222`).

@@ -1,4 +1,4 @@
-"""Aufgelöstes Layoutmodell: pro Layer und Taste alle Zustände und ihre Ausgaben."""
+"""Resolved layout model: all states and their outputs per layer and key."""
 
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ class LayoutModel:
     vil: VialFile
     host: HostProfile
     keyboard: KeyboardProfile
-    layers: list[list[KeyView]]  # [layer] -> Tasten in Profilreihenfolge
+    layers: list[list[KeyView]]  # [layer] -> keys in profile order
 
     def key(self, layer: int, row: int, col: int) -> KeyView:
         for k in self.layers[layer]:
@@ -230,7 +230,7 @@ def _build_key(vil: VialFile, host: HostProfile, layer: int, pk: PhysKey) -> Key
     raw = vil.keycode(layer, pk.row, pk.col)
     action = parse(raw)
     if action is None:
-        raise ValueError(f"L{layer} {pk.pos}: Profil erwartet eine Taste, .vil enthält -1")
+        raise ValueError(f"L{layer} {pk.pos}: profile expects a key, .vil contains -1")
     kv = KeyView(layer, pk.row, pk.col, str(raw), "basic", [], pk, unknown=iter_unknown(action))
 
     if isinstance(action, NoKey):
@@ -247,7 +247,7 @@ def _build_key(vil: VialFile, host: HostProfile, layer: int, pk: PhysKey) -> Key
                 if not isinstance(a, NoKey):
                     kv.slots.append(_slot(st, a, host, vil))
         else:
-            kv.unknown.append(Unknown(str(raw), f"Tap-Dance {action.index} existiert nicht"))
+            kv.unknown.append(Unknown(str(raw), f"tap dance {action.index} does not exist"))
     elif isinstance(action, LayerTap | ModTap):
         kv.kind = "layertap" if isinstance(action, LayerTap) else "modtap"
         kv.slots.append(_slot("tap", action.tap, host, vil))
@@ -268,13 +268,13 @@ def _build_key(vil: VialFile, host: HostProfile, layer: int, pk: PhysKey) -> Key
 def build_model(vil: VialFile, host: HostProfile, keyboard: KeyboardProfile) -> LayoutModel:
     if (vil.rows, vil.cols) != (keyboard.rows, keyboard.cols):
         raise ValueError(
-            f"Matrix der .vil ({vil.rows}×{vil.cols}) passt nicht zum Keyboard-Profil "
+            f"Matrix of the .vil ({vil.rows}×{vil.cols}) does not match the keyboard profile "
             f"{keyboard.id} ({keyboard.rows}×{keyboard.cols})"
         )
     layers = [
         [_build_key(vil, host, li, pk) for pk in keyboard.keys] for li in range(vil.num_layers)
     ]
-    # KC_TRNS fällt auf den Default-Layer 0 durch (Aktivierung aus dem Basis-Layer).
+    # KC_TRNS falls through to default layer 0 (activation from the base layer).
     for li in range(1, len(layers)):
         for kv in layers[li]:
             if kv.kind == "transparent":

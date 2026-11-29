@@ -17,7 +17,7 @@ async function get<T>(path: string): Promise<T> {
     try {
       detail = (await res.json()).detail ?? detail;
     } catch {
-      /* Antwort war kein JSON */
+      /* response was not JSON */
     }
     throw new Error(`${path}: ${detail}`);
   }
@@ -64,7 +64,7 @@ export async function setProposalStatus(id: string, status: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ status }),
   });
-  if (!res.ok) throw new Error(`Status setzen fehlgeschlagen: ${res.statusText}`);
+  if (!res.ok) throw new Error(`Setting status failed: ${res.statusText}`);
   return res.json();
 }
 

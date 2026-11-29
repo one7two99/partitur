@@ -1,8 +1,8 @@
-"""keybr-Export (``typing-data.json``): Parser, Filter und SQLite-Cache.
+"""keybr export (``typing-data.json``): parser, filters and SQLite cache.
 
-Die Rohdatei (~29 MB) wird einmal eingelesen, nach ``timeStamp`` sortiert und in
-``<data>/cache/keybr.sqlite`` abgelegt. Ein Fingerabdruck (Größe + mtime +
-Parser-Version) entscheidet, ob der Cache neu gebaut wird.
+The raw file (~29 MB) is read once, sorted by ``timeStamp`` and stored in
+``<data>/cache/keybr.sqlite``. A fingerprint (size + mtime + parser version)
+decides whether the cache is rebuilt.
 """
 
 from __future__ import annotations
@@ -54,16 +54,16 @@ def _ts(s: str) -> datetime:
 
 
 def parse_sessions(data: Any) -> list[Session]:
-    """Parst das JSON-Array und sortiert chronologisch (die Datei ist unsortiert)."""
+    """Parses the JSON array and sorts it chronologically (the file is unsorted)."""
     if not isinstance(data, list):
-        raise KeybrError("keybr-Export: JSON-Array von Sessions erwartet")
+        raise KeybrError("keybr export: JSON array of sessions expected")
     out: list[Session] = []
     for i, s in enumerate(data):
         if not isinstance(s, dict):
-            raise KeybrError(f"Session {i}: Objekt erwartet")
+            raise KeybrError(f"Session {i}: object expected")
         missing = [k for k in REQUIRED if k not in s]
         if missing:
-            raise KeybrError(f"Session {i}: Pflichtfeld(er) fehlen: {', '.join(missing)}")
+            raise KeybrError(f"Session {i}: required field(s) missing: {', '.join(missing)}")
         try:
             hist = tuple(
                 HistEntry(
@@ -87,7 +87,7 @@ def parse_sessions(data: Any) -> list[Session]:
                 )
             )
         except (KeyError, TypeError, ValueError) as e:
-            raise KeybrError(f"Session {i}: ungültiger Wert ({e})") from e
+            raise KeybrError(f"Session {i}: invalid value ({e})") from e
     out.sort(key=lambda x: x.timestamp)
     return out
 
@@ -97,9 +97,9 @@ def load_sessions(path: Path) -> list[Session]:
         with path.open(encoding="utf-8") as f:
             data = json.load(f)
     except OSError as e:
-        raise KeybrError(f"{path}: nicht lesbar ({e})") from e
+        raise KeybrError(f"{path}: not readable ({e})") from e
     except json.JSONDecodeError as e:
-        raise KeybrError(f"{path}: kein gültiges JSON ({e})") from e
+        raise KeybrError(f"{path}: not valid JSON ({e})") from e
     return parse_sessions(data)
 
 
@@ -108,7 +108,7 @@ def load_sessions(path: Path) -> list[Session]:
 SCHEMA = """
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE sessions (
-    id INTEGER PRIMARY KEY,            -- chronologische Reihenfolge
+    id INTEGER PRIMARY KEY,            -- chronological order
     ts TEXT NOT NULL, layout TEXT NOT NULL, text_type TEXT NOT NULL,
     length INTEGER NOT NULL, time_ms INTEGER NOT NULL, errors INTEGER NOT NULL,
     speed_cpm REAL NOT NULL
@@ -129,7 +129,7 @@ def _fingerprint(path: Path) -> str:
 
 
 def build_cache(source: Path, cache: Path, *, force: bool = False) -> bool:
-    """Baut den Cache, falls nötig. Gibt True zurück, wenn neu gebaut wurde."""
+    """Builds the cache if needed. Returns True if it was rebuilt."""
     fp = _fingerprint(source)
     if cache.exists() and not force:
         try:
@@ -179,11 +179,11 @@ def build_cache(source: Path, cache: Path, *, force: bool = False) -> bool:
 
 @dataclass(frozen=True)
 class Filter:
-    layout: str | None = DEFAULT_LAYOUT  # None = alle Layouts
-    since: str | None = None  # ISO-Datum, inklusiv
-    until: str | None = None  # ISO-Datum, exklusiv
-    text_types: tuple[str, ...] = ()  # leer = alle
-    last_n: int | None = None  # nur die letzten N Sessions (nach den übrigen Filtern)
+    layout: str | None = DEFAULT_LAYOUT  # None = all layouts
+    since: str | None = None  # ISO date, inclusive
+    until: str | None = None  # ISO date, exclusive
+    text_types: tuple[str, ...] = ()  # empty = all
+    last_n: int | None = None  # only the last N sessions (after the other filters)
 
     def where(self) -> tuple[str, list[Any]]:
         clauses: list[str] = []
@@ -206,7 +206,7 @@ class Filter:
 class KeybrStore:
     def __init__(self, cache: Path):
         if not cache.exists():
-            raise KeybrError(f"keybr-Cache {cache} fehlt – zuerst 'partitur keybr-import'")
+            raise KeybrError(f"keybr cache {cache} missing – run 'partitur keybr-import' first")
         self.cache = cache
 
     def _con(self) -> sqlite3.Connection:
@@ -266,7 +266,7 @@ class KeybrStore:
         }
 
     def char_stats(self, f: Filter | None = None) -> list[dict[str, Any]]:
-        """Pro Zeichen: Treffer, Fehler, gewichtete ⌀ ms (gewichtet mit Treffern)."""
+        """Per character: hits, misses, mean ms (weighted by hits)."""
         f = f or Filter()
         ids_sql, args = self._session_ids_sql(f)
         with closing(self._con()) as con:
@@ -305,7 +305,7 @@ class KeybrStore:
 
 
 def layout_switches(sessions: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Zeitpunkte, an denen das dominante Layout wechselt (Marker für die Zeitachse)."""
+    """Points in time where the dominant layout changes (markers for the time axis)."""
     out: list[dict[str, Any]] = []
     first_seen: dict[str, str] = {}
     for s in sessions:

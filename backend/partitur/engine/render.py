@@ -1,4 +1,4 @@
-"""Text-Raster je Layer (für CLI, Golden-Tests und das LLM-Bundle)."""
+"""Text grid per layer (for the CLI, golden tests and the LLM bundle)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ TOP, HOME, BOTTOM = "top", "home", "bottom"
 
 
 def key_label(kv: KeyView) -> str:
-    """Kurzform wie in Anhang A: ``Tap/Hold (TH: x) (DT: y)``."""
+    """Short form as in appendix A: ``Tap/Hold (TH: x) (DT: y)``."""
     if kv.kind == "none":
         return "·"
     if kv.kind == "transparent":

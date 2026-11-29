@@ -1,82 +1,82 @@
-# Bewusste Designentscheidungen (Work-Order 5.7) und Designregeln.
+# Deliberate design decisions (work order 5.7) and design rules.
 #
 # kind:
-#   layout – konkrete Belegung; wird nicht als Fehler gewertet
-#   rule   – Regel, die die Analyse prüft (Verstoß = Finding error) und die
-#            Vorschläge nicht verletzen dürfen, wenn locked: true
-#   goal   – Ziel, das die Schwere von Findings bestimmt
-# locked: true -> Optimierungsvorschläge dürfen den Eintrag nicht ändern/verletzen.
+#   layout – concrete assignment; not reported as an error
+#   rule   – rule checked by the analysis (violation = finding of severity error) that
+#            proposals must not violate if locked: true
+#   goal   – goal that determines the severity of findings
+# locked: true -> optimization proposals must not change/violate the entry.
 #
-# Stand 2026-11-29, mit Philipp abgestimmt (siehe docs/decisions.md).
+# As of 2026-11-29, agreed with Philipp (see docs/decisions.md).
 
 constraints:
-  # --- Belegungen aus 5.7 ------------------------------------------------------
+  # --- Assignments from 5.7 ---------------------------------------------------
   - id: thumbs
     kind: layout
-    title: Daumen L0 – links Space (außen)/Tab (innen), rechts Enter (innen)/Bksp (außen); Holds L4/L1/L3/L2, Space-Tap-Hold L5
+    title: Thumbs L0 – left Space (outer)/Tab (inner), right Enter (inner)/Bksp (outer); holds L4/L1/L3/L2, Space tap-hold L5
     locked: true
     positions: [[0, 3, 0], [0, 3, 1], [0, 7, 0], [0, 7, 1]]
 
   - id: base-colemak-dh
     kind: layout
-    title: Buchstaben des Basis-Layers = Colemak-DH, ' rechts oben außen
+    title: Base layer letters = Colemak-DH, ' top right outer
     locked: false
     layers: [0]
 
   - id: hrm-order
     kind: layout
-    title: Home-Row-Mods GUI/Alt/Ctrl/Shift von außen nach innen, gespiegelt (A/R/S/T, O/I/E/N)
+    title: Home-row mods GUI/Alt/Ctrl/Shift from outside in, mirrored (A/R/S/T, O/I/E/N)
     locked: false
     positions: [[0, 1, 0], [0, 1, 1], [0, 1, 2], [0, 1, 3], [0, 5, 1], [0, 5, 2], [0, 5, 3], [0, 5, 4]]
 
   - id: symmetric-layer-triggers
     kind: layout
-    title: Layer-Trigger symmetrisch – L6 F/U, L7 W/Y, L8 Z//, L9 X/., L11 Q/' (500 ms)
+    title: Symmetric layer triggers – L6 F/U, L7 W/Y, L8 Z//, L9 X/., L11 Q/' (500 ms)
     locked: false
     layers: [0]
 
   - id: umlauts-l1
     kind: layout
-    title: Umlaute mnemonisch auf L1 (ä/A, ß/S, ü/U, ö/O), Großbuchstaben per Hold
+    title: Umlauts mnemonic on L1 (ä/A, ß/S, ü/U, ö/O), uppercase via hold
     locked: false
     layers: [1]
 
   - id: bootloader-l11
     kind: layout
-    title: Bootloader-Zugang nur über L11 mit 500 ms Hold
+    title: Bootloader access only via L11 with a 500 ms hold
     locked: false
     layers: [11]
 
   - id: l10-dormant
     kind: layout
-    title: L10 (Edit/Clipboard) liegt bewusst ohne Zugang in der Firmware
+    title: L10 (edit/clipboard) is deliberately kept in the firmware without access
     locked: false
     layers: [10]
 
-  # --- Designregeln aus der Cadence-Doku (bestätigt) ---------------------------
+  # --- Design rules from the Cadence docs (confirmed) -------------------------
   - id: no-inner-column-holds
     kind: rule
-    title: Innere Spalte (B/G/V, J/M/K) nie mit Hold oder Layer-Umschaltung – keine seitlichen Fingerbewegungen
+    title: Inner column (B/G/V, J/M/K) never with hold or layer switching – no lateral finger movements
     locked: true
     check: inner_column_plain
 
   - id: neio-arrows
     kind: rule
-    title: NEIO (rechte Home-Row) trägt auf Richtungs-Layern ←/↓/↑/→ (L4, L5, L8)
+    title: NEIO (right home row) carries ←/↓/↑/→ on direction layers (L4, L5, L8)
     locked: true
     check: neio_arrows
     layers: [4, 5, 8]
 
   - id: bilateral-access
     kind: rule
-    title: Layer für beidhändiges Arbeiten haben Trigger auf beiden Händen (L6, L7, L8, L9, L11)
+    title: Layers for two-handed work have triggers on both hands (L6, L7, L8, L9, L11)
     locked: true
     check: bilateral_triggers
     layers: [6, 7, 8, 9, 11]
 
-  # --- Ziele -------------------------------------------------------------------
+  # --- Goals -------------------------------------------------------------------
   - id: complete-de-en
     kind: goal
-    title: Vollständige Tastatur für Deutsch und Englisch – alle Zeichen einer deutschen und einer US-Tastatur erreichbar
+    title: Complete keyboard for German and English – all characters of a German and a US keyboard reachable
     locked: true
     charsets: [de, en]

@@ -1,13 +1,13 @@
-"""keybr-Auswertung auf dem Sweep: Heatmaps, Trends, Schwachstellen, Tap-Dance-Effekt.
+"""keybr evaluation on the Sweep: heatmaps, trends, weaknesses, tap-dance effect.
 
-Zeichen werden über den Layer, auf dem sie direkt getippt werden (L0, Ziffern über L3),
-auf physische Tasten abgebildet. Tastenart:
-- ``normal``     – einfacher Keycode
-- ``td_hrm``     – Tap-Dance mit Modifier-Hold (Home-Row-Mod)
-- ``td_layer``   – Tap-Dance mit Layer-Hold bzw. Tap-Hold
-- ``td``         – sonstiger Tap-Dance
-- ``lt``         – Layer-Tap (LT)
-- ``layer_key``  – Zeichen liegt auf einem Layer (z. B. Ziffern auf L3)
+Characters are mapped to physical keys via the layer on which they are typed directly
+(L0, digits via L3). Key types:
+- ``normal``     – plain keycode
+- ``td_hrm``     – tap dance with modifier hold (home-row mod)
+- ``td_layer``   – tap dance with layer hold or tap-hold
+- ``td``         – other tap dance
+- ``lt``         – layer-tap (LT)
+- ``layer_key``  – character lives on a layer (e.g. digits on L3)
 """
 
 from __future__ import annotations
@@ -24,13 +24,13 @@ from .model import KeyView, LayoutModel
 KEY_TYPES = ("normal", "td_hrm", "td_layer", "td", "lt", "layer_key")
 TYPE_LABEL = {
     "normal": "normal",
-    "td_hrm": "Tap-Dance (HRM)",
-    "td_layer": "Tap-Dance (Layer)",
-    "td": "Tap-Dance",
-    "lt": "Layer-Tap",
-    "layer_key": "auf Layer",
+    "td_hrm": "tap dance (HRM)",
+    "td_layer": "tap dance (layer)",
+    "td": "tap dance",
+    "lt": "layer-tap",
+    "layer_key": "on layer",
 }
-BASELINE_LAYOUT = "en-colemak-dh-wide"  # letzte Ära ohne Sweep/Tap-Dances
+BASELINE_LAYOUT = "en-colemak-dh-wide"  # last era without Sweep/tap dances
 
 
 @dataclass(frozen=True)
@@ -66,7 +66,7 @@ def _key_type(kv: KeyView) -> str:
 
 
 def key_map(model: LayoutModel) -> dict[str, KeyInfo]:
-    """Zeichen -> Taste. L0 hat Vorrang; Ziffern u. Ä. kommen vom Layer, wo sie getippt werden."""
+    """Character -> key. L0 takes precedence; digits etc. come from the layer they are typed on."""
     out: dict[str, KeyInfo] = {}
     for layer in range(len(model.layers)):
         for kv in model.layers[layer]:
@@ -91,7 +91,7 @@ def key_map(model: LayoutModel) -> dict[str, KeyInfo]:
                 kv.tapping_term,
             )
         if layer == 0:
-            # Großbuchstaben: gleiche Taste wie der Kleinbuchstabe (mit Shift)
+            # Uppercase: same key as the lowercase letter (with Shift)
             for ch, ki in list(out.items()):
                 if ch.isalpha() and ch.upper() not in out:
                     out[ch.upper()] = KeyInfo(ch.upper(), *list(ki.to_json().values())[1:])
@@ -99,7 +99,7 @@ def key_map(model: LayoutModel) -> dict[str, KeyInfo]:
 
 
 def _wmean(pairs: list[tuple[float, float]]) -> float | None:
-    """Gewichteter Mittelwert aus (Wert, Gewicht)."""
+    """Weighted mean of (value, weight) pairs."""
     tw = sum(w for _, w in pairs)
     return sum(v * w for v, w in pairs) / tw if tw else None
 
@@ -145,7 +145,7 @@ def _fjson(f: Filter) -> dict[str, Any]:
     }
 
 
-# --------------------------------------------------------------------------- Schwachstellen
+# --------------------------------------------------------------------------- Weaknesses
 
 
 def weaknesses(store: KeybrStore, model: LayoutModel, f: Filter) -> dict[str, Any]:
@@ -214,8 +214,8 @@ def trends(
     chars: list[str] | None = None,
     bucket: str = "week",
 ) -> dict[str, Any]:
-    """Zeitreihen: Gesamt-WPM/Genauigkeit (alle Layouts, mit Layoutwechseln) und
-    ⌀ ms je Tastenart, Finger und ausgewählten Zeichen im gefilterten Layout."""
+    """Time series: overall WPM/accuracy (all layouts, with layout switches) and
+    mean ms per key type, finger and selected characters in the filtered layout."""
     fmt = {"week": "%Y-%W", "month": "%Y-%m", "day": "%Y-%m-%d"}[bucket]
     km = key_map(model)
     with closing(sqlite3.connect(f"file:{store.cache}?mode=ro", uri=True)) as con:
@@ -287,11 +287,11 @@ def trends(
     }
 
 
-# --------------------------------------------------------------------------- Tap-Dance-Effekt
+# --------------------------------------------------------------------------- Tap-dance effect
 
 
 def _solve(a: list[list[float]], b: list[float]) -> list[float] | None:
-    """Gauß-Elimination mit Pivotsuche; None bei singulärer Matrix."""
+    """Gaussian elimination with partial pivoting; None for a singular matrix."""
     n = len(b)
     m = [row[:] + [b[i]] for i, row in enumerate(a)]
     for c in range(n):
@@ -307,8 +307,8 @@ def _solve(a: list[list[float]], b: list[float]) -> list[float] | None:
 
 
 def _wls(rows: list[dict[str, Any]], features: list[str]) -> dict[str, Any] | None:
-    """Gewichtete Regression ms ~ features (0/1-Dummies), Gewicht = Treffer."""
-    names = ["basis", *features]
+    """Weighted regression ms ~ features (0/1 dummies), weight = hits."""
+    names = ["intercept", *features]
     x = [[1.0, *[float(r[f]) for f in features]] for r in rows]
     y = [r["ms"] for r in rows]
     w = [r["hits"] for r in rows]
@@ -326,7 +326,7 @@ def _wls(rows: list[dict[str, Any]], features: list[str]) -> dict[str, Any] | No
     ss_res = sum(wi * (yi - pi) ** 2 for wi, yi, pi in zip(w, y, pred, strict=True))
     ss_tot = sum(wi * (yi - ybar) ** 2 for wi, yi in zip(w, y, strict=True)) or 1.0
     return {
-        "koeffizienten_ms": {n: round(b, 1) for n, b in zip(names, beta, strict=True)},
+        "coefficients_ms": {n: round(b, 1) for n, b in zip(names, beta, strict=True)},
         "r2": round(1 - ss_res / ss_tot, 3),
         "n": len(rows),
     }
@@ -335,7 +335,7 @@ def _wls(rows: list[dict[str, Any]], features: list[str]) -> dict[str, Any] | No
 def td_effect(
     store: KeybrStore, model: LayoutModel, f: Filter, baseline: Filter | None = None
 ) -> dict[str, Any]:
-    """Trennt den Tap-Dance-Effekt vom Finger-/Reihen-Effekt (Hypothese, nicht Annahme)."""
+    """Separates the tap-dance effect from the finger/row effect (hypothesis, not assumption)."""
     km = key_map(model)
     stats = {r["char"]: r for r in store.char_stats(f) if r["ms"] and r["hits"] >= 20}
     letters = [c for c in stats if c.isalpha() and c.islower() and c in km]
@@ -357,7 +357,7 @@ def td_effect(
             }
         )
 
-    # 1) Vergleich innerhalb desselben Fingers bzw. derselben Reihe
+    # 1) Comparison within the same finger or the same row
     def strat(field: str) -> list[dict[str, Any]]:
         out = []
         groups: dict[str, list[dict[str, Any]]] = {}
@@ -373,34 +373,34 @@ def td_effect(
             mp = _wmean([(r["ms"], r["hits"]) for r in pl]) or 0
             out.append(
                 {
-                    "gruppe": name,
+                    "group": name,
                     "td": "".join(r["char"] for r in td),
                     "normal": "".join(r["char"] for r in pl),
                     "td_ms": round(mt),
                     "normal_ms": round(mp),
-                    "differenz_ms": round(mt - mp),
+                    "diff_ms": round(mt - mp),
                 }
             )
         return out
 
-    # 2) Regression ms ~ Finger + Reihe + Tap-Dance-Art
+    # 2) Regression ms ~ finger + row + tap-dance type
     for r in rows:
         for fg in ("pinky", "ring", "middle"):
             r[f"finger_{fg}"] = int(r["finger"] == fg)
         for rw in ("top", "bottom"):
-            r[f"reihe_{rw}"] = int(r["row"] == rw)
+            r[f"row_{rw}"] = int(r["row"] == rw)
     feats = [
         "finger_pinky",
         "finger_ring",
         "finger_middle",
-        "reihe_top",
-        "reihe_bottom",
+        "row_top",
+        "row_bottom",
         "td_hrm",
         "td_layer",
     ]
     model_fit = _wls(rows, feats) if len(rows) > len(feats) + 3 else None
 
-    # 3) Ären-Vergleich: derselbe Buchstabe vorher ohne Tap-Dance (Wide) vs. jetzt
+    # 3) Era comparison: the same letter before, without tap dance (Wide), vs. now
     did = None
     if baseline is not None:
         base = {r["char"]: r for r in store.char_stats(baseline) if r["ms"] and r["hits"] >= 20}
@@ -412,9 +412,9 @@ def td_effect(
                     {
                         "char": r["char"],
                         "type": r["type"],
-                        "jetzt_ms": round(r["ms"]),
-                        "vorher_ms": round(b["ms"]),
-                        "faktor": round(r["ms"] / b["ms"], 3),
+                        "now_ms": round(r["ms"]),
+                        "before_ms": round(b["ms"]),
+                        "factor": round(r["ms"] / b["ms"], 3),
                         "hits": r["hits"],
                     }
                 )
@@ -423,40 +423,40 @@ def td_effect(
             groups.setdefault(p["type"], []).append(p)
         summary = {
             t: {
-                "faktor": round(
-                    math.exp(_wmean([(math.log(p["faktor"]), p["hits"]) for p in ps]) or 0), 3
+                "factor": round(
+                    math.exp(_wmean([(math.log(p["factor"]), p["hits"]) for p in ps]) or 0), 3
                 ),
-                "zeichen": "".join(p["char"] for p in ps),
+                "chars": "".join(p["char"] for p in ps),
             }
             for t, ps in groups.items()
         }
         did = {
             "baseline": _fjson(baseline),
-            "pro_zeichen": sorted(per, key=lambda p: -p["faktor"]),
-            "pro_art": summary,
+            "per_char": sorted(per, key=lambda p: -p["factor"]),
+            "per_type": summary,
         }
 
-    # Space separat (Daumen, einzig)
+    # Space separately (thumb, the only one)
     space = None
     if " " in stats and " " in km:
         thumbs = [stats[c] for c, ki in km.items() if ki.finger == "thumb" and c in stats]
         space = {
             "ms": round(stats[" "]["ms"]),
             "type": km[" "].type,
-            "rang_langsamste": sorted(stats.values(), key=lambda r: -r["ms"]).index(stats[" "]) + 1,
-            "von": len(stats),
-            "andere_daumentasten": len(thumbs) - 1,
+            "rank_slowest": sorted(stats.values(), key=lambda r: -r["ms"]).index(stats[" "]) + 1,
+            "of": len(stats),
+            "other_thumb_keys": len(thumbs) - 1,
         }
 
     return {
         "filter": _fjson(f),
-        "zeichen": rows,
-        "gleicher_finger": strat("finger"),
-        "gleiche_reihe": strat("row"),
+        "chars": rows,
+        "same_finger": strat("finger"),
+        "same_row": strat("row"),
         "regression": model_fit,
-        "aeren_vergleich": did,
+        "era_comparison": did,
         "space": space,
-        "fazit": _conclusion(model_fit, did, space),
+        "conclusion": _conclusion(model_fit, did, space),
     }
 
 
@@ -465,31 +465,31 @@ def _conclusion(
 ) -> list[str]:
     out = []
     if fit:
-        c = fit["koeffizienten_ms"]
+        c = fit["coefficients_ms"]
         out.append(
-            f"Regression über {fit['n']} Buchstaben (R² {fit['r2']}): Bei gleichem Finger und "
-            f"gleicher Reihe kostet ein HRM-Tap-Dance {c['td_hrm']:+.0f} ms, ein Layer-Tap-Dance "
-            f"{c['td_layer']:+.0f} ms gegenüber einer normalen Taste."
+            f"Regression over {fit['n']} letters (R² {fit['r2']}): for the same finger and "
+            f"row, an HRM tap dance costs {c['td_hrm']:+.0f} ms and a layer tap dance "
+            f"{c['td_layer']:+.0f} ms compared with a plain key."
         )
     if did:
-        s = did["pro_art"]
-        parts = [f"{TYPE_LABEL.get(t, t)} ×{v['faktor']:.2f}" for t, v in sorted(s.items())]
+        s = did["per_type"]
+        parts = [f"{TYPE_LABEL.get(t, t)} ×{v['factor']:.2f}" for t, v in sorted(s.items())]
         out.append(
-            "Gleicher Buchstabe jetzt vs. vor dem Sweep (Wide-Ära): "
+            "Same letter now vs. before the Sweep (Wide era): "
             + ", ".join(parts)
-            + ". Werte < 1 = schneller geworden. Der Unterschied zwischen den Arten "
-            "ist der Tap-Dance-Effekt ohne Buchstaben-Schwierigkeit."
+            + ". Values < 1 = got faster. The difference between the types "
+            "is the tap-dance effect without the letter's own difficulty."
         )
         if "normal" in s and "td_hrm" in s:
-            ratio = s["td_hrm"]["faktor"] / s["normal"]["faktor"]
+            ratio = s["td_hrm"]["factor"] / s["normal"]["factor"]
             out.append(
-                f"HRM-Tap-Dance-Buchstaben haben sich relativ zu normalen um "
-                f"{(ratio - 1) * 100:+.0f} % entwickelt."
+                f"HRM tap-dance letters changed by {(ratio - 1) * 100:+.0f} % "
+                f"relative to plain letters."
             )
     if space:
         out.append(
-            f"Space ({TYPE_LABEL.get(space['type'], space['type'])}) ist mit "
-            f"{space['ms']} ms Rang {space['rang_langsamste']} von {space['von']}."
+            f"Space ({TYPE_LABEL.get(space['type'], space['type'])}) at "
+            f"{space['ms']} ms ranks {space['rank_slowest']} of {space['of']} (slowest first)."
         )
     return out
 

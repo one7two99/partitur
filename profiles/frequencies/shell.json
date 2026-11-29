@@ -1,7 +1,7 @@
 {
 "id": "shell",
 "name": "Shell/Code (tldr-pages 60 %, CPython 40 %)",
-"note": "Zähler auf 1.000.000 Zeichen skaliert; Code ohne Einrückung",
+"note": "Counts scaled to 1,000,000 characters; code without indentation",
 "sources": {
 "shell": {
 "repo": "tldr-pages/tldr",

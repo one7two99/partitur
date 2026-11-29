@@ -8,11 +8,11 @@
     compact?: boolean;
     selected?: { row: number; col: number } | null;
     onselect?: (key: KeyData) => void;
-    /** Hervorhebung: "row,col" -> Rolle (trigger | mod | final | finding) */
+    /** Highlight: "row,col" -> role (trigger | mod | final | finding) */
     highlight?: Record<string, string>;
-    /** Tasten, die zum Aktivieren dieses Layers gedrückt werden: "row,col" -> Trigger */
+    /** Keys pressed to activate this layer: "row,col" -> trigger */
     triggers?: Record<string, { label: string; mode: string }>;
-    /** Heatmap: "row,col" -> t (0 = gut … 1 = schlecht) und Beschriftung */
+    /** Heatmap: "row,col" -> t (0 = good … 1 = bad) and label */
     heat?: Record<string, { t: number; text: string }>;
   }
   let {
@@ -42,7 +42,7 @@
     };
   });
 
-  // grün (gut) → gelb → rot (schlecht), in hell und dunkel lesbar
+  // green (good) → yellow → red (bad), readable in light and dark mode
   function heatColor(t: number): string {
     const c = Math.max(0, Math.min(1, t));
     return `hsl(${120 - 120 * c} 70% var(--heat-l))`;
@@ -76,8 +76,8 @@
   function tooltip(k: KeyData): string {
     const lines = [`L${k.layer} [${k.row},${k.col}] ${k.raw}`];
     for (const s of k.slots)
-      lines.push(`${s.state}: ${show(s)}${s.kind === "dead" ? " (Tottaste)" : ""}`);
-    if (k.transparent_origin) lines.push(`fällt durch auf L${k.transparent_origin.layer}`);
+      lines.push(`${s.state}: ${show(s)}${s.kind === "dead" ? " (dead key)" : ""}`);
+    if (k.transparent_origin) lines.push(`falls through to L${k.transparent_origin.layer}`);
     return lines.join("\n");
   }
 </script>

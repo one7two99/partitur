@@ -1,4 +1,4 @@
-# Eingaben, Cache, Ergebnisse (enthält die echte .vil und den keybr-Export)
+# Inputs, cache, results (contains the real .vil and the keybr export)
 /data/
 
 # Python
@@ -13,6 +13,9 @@ __pycache__/
 frontend/node_modules/
 frontend/dist/
 
-# Lokale Umgebung
+# Local environment
 .env
 .claude/settings.local.json
+
+# Original work order (German), kept locally only
+prompts/

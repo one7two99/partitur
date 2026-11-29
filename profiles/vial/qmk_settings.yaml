@@ -1,37 +1,37 @@
-# QMK-Settings-IDs (QSID) aus Vial-Exporten -> Klarnamen.
-# Inhaltlich abgeglichen mit vial-gui src/main/resources/base/qmk_settings.json
-# (Stand 2026-11). Eigene Formulierung, keine Kopie der Datei.
-# Felder: group, name, type (integer|boolean|bitfield), unit, bits (nur bitfield)
+# QMK settings IDs (QSID) from Vial exports -> readable names.
+# Content cross-checked with vial-gui src/main/resources/base/qmk_settings.json
+# (as of 2026-11). Own wording, not a copy of the file.
+# Fields: group, name, type (integer|boolean|bitfield), unit, bits (bitfield only)
 
 1:
   group: Grave Escape
-  name: Grave-Escape-Overrides
+  name: Grave Escape overrides
   type: bitfield
   bits:
-    0: Immer Escape senden, wenn Alt gedrückt ist
-    1: Immer Escape senden, wenn Ctrl gedrückt ist
-    2: Immer Escape senden, wenn GUI gedrückt ist
-    3: Immer Escape senden, wenn Shift gedrückt ist
+    0: Always send Escape if Alt is pressed
+    1: Always send Escape if Ctrl is pressed
+    2: Always send Escape if GUI is pressed
+    3: Always send Escape if Shift is pressed
 2:  {group: Combo, name: Combo Term, type: integer, unit: ms}
 3:
   group: Auto Shift
-  name: Auto-Shift-Optionen
+  name: Auto Shift options
   type: bitfield
   bits:
-    0: Aktiv
-    1: Auch für Modifier
-    2: Sonderzeichen nicht auto-shiften
-    3: Ziffern nicht auto-shiften
-    4: Buchstaben nicht auto-shiften
-    5: Key-Repeat aktiv
-    6: Key-Repeat aus, wenn Timeout überschritten
+    0: Enabled
+    1: Also for modifiers
+    2: Do not auto-shift special characters
+    3: Do not auto-shift numbers
+    4: Do not auto-shift letters
+    5: Key repeat enabled
+    6: Disable key repeat when the timeout is exceeded
 4:  {group: Auto Shift, name: Auto Shift Timeout, type: integer, unit: ms}
-5:  {group: One Shot Keys, name: One Shot Tap Toggle, type: integer, unit: Anschläge}
+5:  {group: One Shot Keys, name: One Shot Tap Toggle, type: integer, unit: taps}
 6:  {group: One Shot Keys, name: One Shot Timeout, type: integer, unit: ms}
 7:  {group: Tap-Hold, name: Tapping Term, type: integer, unit: ms}
 8:
   group: Tap-Hold
-  name: Tap-Hold-Optionen (alt)
+  name: Tap-Hold options (legacy)
   type: bitfield
   bits:
     0: Permissive Hold
@@ -40,7 +40,7 @@
     3: Retro Tapping
 9:  {group: Mouse Keys, name: Mouse Delay, type: integer, unit: ms}
 10: {group: Mouse Keys, name: Mouse Interval, type: integer, unit: ms}
-11: {group: Mouse Keys, name: Mouse Move Delta, type: integer, unit: Schritte}
+11: {group: Mouse Keys, name: Mouse Move Delta, type: integer, unit: steps}
 12: {group: Mouse Keys, name: Mouse Max Speed, type: integer}
 13: {group: Mouse Keys, name: Mouse Time to Max, type: integer}
 14: {group: Mouse Keys, name: Mouse Wheel Delay, type: integer, unit: ms}
@@ -49,22 +49,22 @@
 17: {group: Mouse Keys, name: Mouse Wheel Time to Max, type: integer}
 18: {group: Tap-Hold, name: Tap Code Delay, type: integer, unit: ms}
 19: {group: Tap-Hold, name: Tap Hold Caps Delay, type: integer, unit: ms}
-20: {group: Tap-Hold, name: Tapping Toggle, type: integer, unit: Anschläge}
+20: {group: Tap-Hold, name: Tapping Toggle, type: integer, unit: taps}
 21:
   group: Magic
-  name: Magic-Optionen
+  name: Magic options
   type: bitfield
   bits:
-    0: Caps Lock und linkes Ctrl tauschen
-    1: Caps Lock als Ctrl
-    2: Linkes Alt und GUI tauschen
-    3: Rechtes Alt und GUI tauschen
-    4: GUI-Tasten deaktivieren
-    5: "` und Escape tauschen"
-    6: "\\ und Backspace tauschen"
-    7: N-Key-Rollover aktiv
-    8: Linkes Ctrl und GUI tauschen
-    9: Rechtes Ctrl und GUI tauschen
+    0: Swap Caps Lock and left Ctrl
+    1: Caps Lock as Ctrl
+    2: Swap left Alt and GUI
+    3: Swap right Alt and GUI
+    4: Disable GUI keys
+    5: "Swap ` and Escape"
+    6: "Swap \\ and Backspace"
+    7: N-key rollover enabled
+    8: Swap left Ctrl and GUI
+    9: Swap right Ctrl and GUI
 22: {group: Tap-Hold, name: Permissive Hold, type: boolean}
 23: {group: Tap-Hold, name: Hold On Other Key Press, type: boolean}
 24: {group: Tap-Hold, name: Retro Tapping, type: boolean}

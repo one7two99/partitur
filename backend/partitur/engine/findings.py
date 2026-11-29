@@ -1,7 +1,7 @@
-"""Deterministische Prüfungen. Jede Prüfung liefert strukturierte Findings.
+"""Deterministic checks. Every check returns structured findings.
 
-Die Prüfhypothesen aus Anhang B der Work-Order sind Testfälle: Jede muss hier als
-Finding erscheinen oder begründet widerlegt werden (``evidence``).
+The hypotheses from appendix B of the work order are test cases: each one must appear
+here as a finding or be refuted with reasons (``evidence``).
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ class Finding:
     layer: int | None = None
     positions: list[dict[str, int]] = field(default_factory=list)  # {layer,row,col}
     evidence: dict[str, Any] = field(default_factory=dict)
-    hypothesis: str | None = None  # Anhang-B-Nummer, z. B. "B1"
+    hypothesis: str | None = None  # appendix B number, e.g. "B1"
     constraint: str | None = None
 
     def to_json(self) -> dict[str, Any]:
@@ -60,7 +60,7 @@ class Context:
     graph: Graph
     constraints: list[Constraint]
     freqs: dict[str, FreqTable]  # de, en, shell, mix
-    keybr: dict[str, dict[str, Any]] | None  # Zeichen -> Statistik (letzte N Sessions)
+    keybr: dict[str, dict[str, Any]] | None  # character -> statistics (last N sessions)
 
     @property
     def vil(self) -> VialFile:
@@ -80,7 +80,7 @@ def _single_hold_paths(g: Graph, layer: int) -> list[AccessPath]:
     return [p for p in g.access.get(layer, []) if len(p.triggers) == 1 and p.triggers[0].held]
 
 
-# --------------------------------------------------------------------------- Prüfungen
+# --------------------------------------------------------------------------- Checks
 
 
 def check_unreachable_layers(ctx: Context) -> list[Finding]:
@@ -105,10 +105,10 @@ def check_unreachable_layers(ctx: Context) -> list[Finding]:
                 severity="info" if is_dormant else "error",
                 category="reachability",
                 layer=i,
-                message=f"L{i} hat Inhalt, aber keinen Zugang (kein MO/LT/TG/TO/OSL/TT/DF, "
-                f"kein Tap-Dance, keine Combo)"
-                + (" – laut Constraint bewusst stillgelegt" if is_dormant else ""),
-                evidence={"verweise": refs, "combos": combo_refs},
+                message=f"L{i} has content but no access (no MO/LT/TG/TO/OSL/TT/DF, "
+                f"no tap dance, no combo)"
+                + (" – deliberately dormant according to constraint" if is_dormant else ""),
+                evidence={"references": refs, "combos": combo_refs},
                 hypothesis="B1" if i == 10 else None,
                 constraint=dormant.id if is_dormant and dormant else None,
             )
@@ -136,12 +136,12 @@ def check_dead_keys_base(ctx: Context) -> list[Finding]:
                 composes = {c: v for c, v in follow.items() if dk and c in dk.compose}
                 examples = sorted(composes.items(), key=lambda kv2: -kv2[1])[:5]
                 per_lang[pid] = {
-                    "pro_1000_zeichen": round(1000 * p_lit, 2),
-                    "anteil_mit_komposition": round(sum(composes.values()) / total_follow, 3),
-                    "beispiele": {f"{lit}{c}": dk.compose[c] for c, _ in examples} if dk else {},
+                    "per_1000_chars": round(1000 * p_lit, 2),
+                    "share_composing": round(sum(composes.values()) / total_follow, 3),
+                    "examples": {f"{lit}{c}": dk.compose[c] for c, _ in examples} if dk else {},
                 }
             literal_ways = [
-                w for w in ctx.graph.ways.get(char_target(lit), []) if "tottaste" not in w.flags
+                w for w in ctx.graph.ways.get(char_target(lit), []) if "dead_key" not in w.flags
             ]
             best_dead = next(
                 (
@@ -158,17 +158,15 @@ def check_dead_keys_base(ctx: Context) -> list[Finding]:
                     category="host",
                     layer=0,
                     positions=[pos(0, kv.row, kv.col)],
-                    message=f"{lit!r} auf L0 ({kv.raw}) ist unter {ctx.model.host.xkb} "
-                    f"eine Tottaste "
-                    f"({o.dead}): Das Literal braucht ein Folgezeichen (Space) oder einen "
-                    f"anderen Weg. Vor Buchstaben wie s/e/a entsteht ein Akzent "
-                    f"(z. B. it's → it{dk.compose.get('s', 's') if dk else 's'}).",
+                    message=f"{lit!r} on L0 ({kv.raw}) is a dead key under "
+                    f"{ctx.model.host.xkb} "
+                    f"({o.dead}): the literal needs a following character (Space) or another "
+                    f"way. Before letters like s/e/a it produces an accent "
+                    f"(e.g. it's → it{dk.compose.get('s', 's') if dk else 's'}).",
                     evidence={
-                        "sprachen": per_lang,
-                        "kosten_tottaste_plus_space": round(best_dead.cost, 2)
-                        if best_dead
-                        else None,
-                        "bester_literal_weg": literal_ways[0].to_json() if literal_ways else None,
+                        "languages": per_lang,
+                        "cost_dead_key_plus_space": round(best_dead.cost, 2) if best_dead else None,
+                        "best_literal_way": literal_ways[0].to_json() if literal_ways else None,
                     },
                     hypothesis="B2" if lit == "'" else None,
                 )
@@ -184,15 +182,15 @@ def _keybr_rank(ctx: Context, char: str) -> dict[str, Any] | None:
     r = ctx.keybr[char]
     return {
         "ms": round(r["ms"] or 0),
-        "rang_langsamste": idx + 1,
-        "von": len(ranked),
-        "fehlerrate": round(r["error_rate"], 3),
-        "treffer": r["hits"],
+        "rank_slowest": idx + 1,
+        "of": len(ranked),
+        "error_rate": round(r["error_rate"], 3),
+        "hits": r["hits"],
     }
 
 
 def check_td_latency(ctx: Context) -> list[Finding]:
-    """Tap-Dances mit Double-Tap/Tap-Hold: der Tap wird verzögert entschieden."""
+    """Tap dances with double-tap/tap-hold: the tap is resolved with a delay."""
     out = []
     for kv in ctx.model.layers[0]:
         if kv.kind != "tapdance":
@@ -209,10 +207,10 @@ def check_td_latency(ctx: Context) -> list[Finding]:
                 category="latency",
                 layer=0,
                 positions=[pos(0, kv.row, kv.col)],
-                message=f"{tap.output.label} ist TD{kv.tap_dance} mit "
+                message=f"{tap.output.label} is TD{kv.tap_dance} with "
                 + ", ".join(f"{s.state}={s.output.label}" for s in extra)
-                + f": Der Tap wird erst nach Ablauf des Tapping Terms ({kv.tapping_term} ms) "
-                "oder beim nächsten Tastendruck gesendet. Das kann die Ausgabe verzögern.",
+                + f": the tap is only sent after the tapping term ({kv.tapping_term} ms) "
+                "expires or on the next key press. This can delay the output.",
                 evidence={"tapping_term": kv.tapping_term, "keybr": _keybr_rank(ctx, ch)},
                 hypothesis="B3" if ch == " " else None,
             )
@@ -236,9 +234,9 @@ def check_hrm_tapdance(ctx: Context) -> list[Finding]:
         return []
     settings = {s["name"]: s["value"] for s in ctx.model.to_json()["settings"]}
     ev: dict[str, Any] = {
-        "tasten": [
+        "keys": [
             {
-                "zeichen": k.slot("tap").output.text,  # type: ignore[union-attr]
+                "char": k.slot("tap").output.text,  # type: ignore[union-attr]
                 "modifier": k.slot("hold").output.label,  # type: ignore[union-attr]
                 "td": k.tap_dance,
                 "tapping_term": k.tapping_term,
@@ -273,10 +271,10 @@ def check_hrm_tapdance(ctx: Context) -> list[Finding]:
             return round(mean(vals), 1) if vals else None
 
         ev["keybr_ms"] = {c: _keybr_rank(ctx, c) for c in sorted(hrm_chars)}
-        ev["keybr_mittel_ms"] = {
+        ev["keybr_mean_ms"] = {
             "hrm_tap_dance": avg(hrm_chars),
-            "tap_dance_alle_buchstaben": avg(td_letters),
-            "normale_buchstaben": avg(plain_letters),
+            "tap_dance_all_letters": avg(td_letters),
+            "plain_letters": avg(plain_letters),
         }
     terms = sorted({k.tapping_term for k in hrm if k.tapping_term})
     return [
@@ -286,11 +284,11 @@ def check_hrm_tapdance(ctx: Context) -> list[Finding]:
             category="latency",
             layer=0,
             positions=[pos(0, k.row, k.col) for k in hrm],
-            message=f"{len(hrm)} Home-Row-Mods sind als Tap-Dance statt Mod-Tap umgesetzt "
-            f"(Tapping Term {', '.join(map(str, terms))} ms). Tap-Dances entscheiden erst "
-            "nach Ablauf des Terms oder bei Unterbrechung; bei schnellen Rollen drohen "
-            "Verzögerung und Fehlauslösung. Mod-Tap-Optionen wie Permissive Hold oder "
-            "Chordal Hold greifen für Tap-Dances nicht.",
+            message=f"{len(hrm)} home-row mods are implemented as tap dances instead of mod-taps "
+            f"(tapping term {', '.join(map(str, terms))} ms). Tap dances only resolve "
+            "after the term expires or on interruption; fast rolls risk delays and "
+            "misfires. Mod-tap options such as Permissive Hold or Chordal Hold do not "
+            "apply to tap dances.",
             evidence=ev,
             hypothesis="B4",
             constraint="hrm-order",
@@ -299,7 +297,7 @@ def check_hrm_tapdance(ctx: Context) -> list[Finding]:
 
 
 def check_trigger_conflicts(ctx: Context) -> list[Finding]:
-    """Same-Key und Same-Finger: Zieltasten, die unter dem eigenen Trigger liegen."""
+    """Same key and same finger: target keys that lie under their own trigger."""
     out: list[Finding] = []
     g = ctx.graph
     for layer, paths in sorted(g.access.items()):
@@ -346,9 +344,9 @@ def check_trigger_conflicts(ctx: Context) -> list[Finding]:
             if b["same_key"]:
                 sev = ("info" if is_return else "warn") if alt else "error"
                 msg = (
-                    f"{lab} (L{layer}) liegt unter dem eigenen Trigger "
-                    f"{'/'.join(b['same_key'])} und ist darüber unerreichbar"
-                    + (f"; nur über {', '.join(alt)}" if alt else " – kein anderer Weg")
+                    f"{lab} (L{layer}) lies under its own trigger "
+                    f"{'/'.join(b['same_key'])} and cannot be reached through it"
+                    + (f"; only via {', '.join(alt)}" if alt else " – no other way")
                 )
                 out.append(
                     Finding(
@@ -358,7 +356,7 @@ def check_trigger_conflicts(ctx: Context) -> list[Finding]:
                         layer=layer,
                         positions=[pos(layer, r, c)],
                         message=msg,
-                        evidence={"trigger": b["same_key"], "alternativen": alt},
+                        evidence={"trigger": b["same_key"], "alternatives": alt},
                         hypothesis="B5" if (layer, lab) == (6, "F8") else None,
                     )
                 )
@@ -370,8 +368,8 @@ def check_trigger_conflicts(ctx: Context) -> list[Finding]:
                         category="conflict",
                         layer=layer,
                         positions=[pos(layer, r, c)],
-                        message=f"{lab} (L{layer}) braucht denselben Finger wie der Trigger "
-                        f"{'/'.join(b['same_finger'])} – kein anderer Weg",
+                        message=f"{lab} (L{layer}) needs the same finger as the trigger "
+                        f"{'/'.join(b['same_finger'])} – no other way",
                         evidence={"trigger": b["same_finger"]},
                     )
                 )
@@ -384,21 +382,21 @@ def check_trigger_conflicts(ctx: Context) -> list[Finding]:
                     category="conflict",
                     layer=layer,
                     positions=[pos(layer, r, c) for (r, c), _ in sorted(sf)],
-                    message=f"L{layer}: {len(sf)} Tasten liegen auf dem Finger eines Triggers "
-                    "und sind "
-                    "nur über einen anderen Zugang erreichbar: "
+                    message=f"L{layer}: {len(sf)} keys lie on a trigger's finger "
+                    "and are "
+                    "only reachable via another access: "
                     + ", ".join(
-                        f"{ctx.label(layer, r, c)} (nicht über {'/'.join(b['same_finger'])})"
+                        f"{ctx.label(layer, r, c)} (not via {'/'.join(b['same_finger'])})"
                         for (r, c), b in sorted(sf)
                     ),
-                    evidence={"anzahl": len(sf)},
+                    evidence={"count": len(sf)},
                 )
             )
     return out
 
 
 def check_same_hand(ctx: Context) -> list[Finding]:
-    """Layer, deren Trigger nur auf einer Hand liegen: Inhalt auf derselben Hand ist teurer."""
+    """Layers whose triggers are on one hand only: content on the same hand costs more."""
     out = []
     for layer in sorted(ctx.graph.access):
         singles = _single_hold_paths(ctx.graph, layer)
@@ -426,11 +424,11 @@ def check_same_hand(ctx: Context) -> list[Finding]:
                 category="ergonomics",
                 layer=layer,
                 positions=[pos(layer, k.row, k.col) for k in same],
-                message=f"L{layer} wird nur mit der {'linken' if hand == 'L' else 'rechten'} Hand "
-                f"aktiviert ({', '.join(p.label for p in singles)}); {len(same)} von {total} "
-                "belegten Tasten liegen auf derselben Hand (möglich, aber teurer): "
+                message=f"L{layer} is only activated with the {'left' if hand == 'L' else 'right'} "
+                f"hand ({', '.join(p.label for p in singles)}); {len(same)} of {total} "
+                "assigned keys are on the same hand (possible, but more costly): "
                 + ", ".join(ctx.label(layer, k.row, k.col) for k in same),
-                evidence={"hand": hand, "gleiche_hand": len(same), "belegt": total},
+                evidence={"hand": hand, "same_hand": len(same), "assigned": total},
             )
         )
     return out
@@ -454,7 +452,7 @@ def check_df_return(ctx: Context) -> list[Finding]:
                     and s2.output.layer_op in ("DF", "TO")
                 ]
                 if o.layer_op == "TG":
-                    back.append(f"{o.label} erneut tippen")
+                    back.append(f"tap {o.label} again")
                 hold_access = [
                     p.label
                     for p in ctx.graph.access.get(target, [])
@@ -467,11 +465,11 @@ def check_df_return(ctx: Context) -> list[Finding]:
                         category="reachability",
                         layer=layer,
                         positions=[pos(layer, kv.row, kv.col)],
-                        message=f"{o.label} auf L{layer} rastet L{target} ein; "
-                        + (f"Rückweg: {', '.join(back)}" if back else "kein Rückweg!")
-                        + f". Solange L{target} eingerastet ist, sind die Hold-Trigger des "
-                        "Basis-Layers nicht verfügbar.",
-                        evidence={"rueckweg": back, "auch_per_hold": hold_access},
+                        message=f"{o.label} on L{layer} locks L{target}; "
+                        + (f"way back: {', '.join(back)}" if back else "no way back!")
+                        + f". While L{target} is locked, the hold triggers of the "
+                        "base layer are not available.",
+                        evidence={"way_back": back, "also_via_hold": hold_access},
                     )
                 )
     return out
@@ -503,13 +501,13 @@ def check_duplicates(ctx: Context) -> list[Finding]:
             severity="info",
             category="redundancy",
             positions=positions,
-            message=f"{len(dups)} Zeichen liegen auf mehreren Layern (z. B. "
+            message=f"{len(dups)} characters are on several layers (e.g. "
             + ", ".join(
                 f"{c!r}: {' / '.join(sorted({s.split('[')[0] for s in v}))}"
                 for c, v in list(summary.items())[:8]
             )
-            + "). Absicht (bequemer Zugriff im Kontext) oder Platzverschwendung?",
-            evidence={"zeichen": summary},
+            + "). Intentional (convenient access in context) or wasted space?",
+            evidence={"chars": summary},
             hypothesis="B8",
         )
     ]
@@ -544,12 +542,12 @@ def check_free_good_positions(ctx: Context) -> list[Finding]:
                     category="resources",
                     layer=layer,
                     positions=[pos(layer, k.row, k.col) for k in free],
-                    message=f"L{layer}: {len(free)} gut erreichbare Position(en) sind frei "
+                    message=f"L{layer}: {len(free)} easily reachable position(s) are free "
                     "(KC_NO): "
                     + ", ".join(
                         f"[{k.row},{k.col}] {k.phys.finger}/{k.phys.row_name}" for k in free
                     ),
-                    evidence={"effort_grenze": 1.3},
+                    evidence={"effort_limit": 1.3},
                 )
             )
     return out
@@ -562,10 +560,10 @@ def check_resources(ctx: Context) -> list[Finding]:
             id="free-resources",
             severity="info",
             category="resources",
-            message=f"Ungenutzte Ressourcen: {len(r['combo']['free'])} Combos, "
-            f"{len(r['key_override']['free'])} Key-Overrides, "
-            f"{len(r['tap_dance']['free'])} Tap-Dances, {len(r['macro']['free'])} Macros, "
-            f"{len(r['layers']['empty'])} leere Layer",
+            message=f"Unused resources: {len(r['combo']['free'])} combos, "
+            f"{len(r['key_override']['free'])} key overrides, "
+            f"{len(r['tap_dance']['free'])} tap dances, {len(r['macro']['free'])} macros, "
+            f"{len(r['layers']['empty'])} empty layers",
             evidence=r,
             hypothesis="B7",
         )
@@ -601,12 +599,12 @@ def check_host_support(ctx: Context) -> list[Finding]:
                 severity="info",
                 category="host",
                 positions=keypad,
-                message="Keypad-Keycodes erzeugen Zeichen ("
+                message="Keypad keycodes produce characters ("
                 + "; ".join(keypad_raw)
-                + "). Sie senden andere Scancodes als die Haupttastatur (z. B. KP-* statt "
-                "Shift+8) und verhalten sich in manchen Programmen anders "
-                "(Shortcuts, Terminal, Vim, NumLock).",
-                evidence={"stellen": keypad_raw},
+                + "). They send different scancodes than the main keyboard (e.g. KP-* instead "
+                "of Shift+8) and behave differently in some programs "
+                "(shortcuts, terminal, Vim, NumLock).",
+                evidence={"locations": keypad_raw},
                 hypothesis="B9",
             )
         )
@@ -618,11 +616,11 @@ def check_host_support(ctx: Context) -> list[Finding]:
                 severity="info",
                 category="host",
                 positions=hid,
-                message="HID-Edit-Keycodes (KC_UNDO/CUT/COPY/PASTE/AGAIN) auf "
+                message="HID edit keycodes (KC_UNDO/CUT/COPY/PASTE/AGAIN) on "
                 + ", ".join(f"L{x}" for x in sorted(hid_layers))
-                + " werden von vielen Linux-Programmen ignoriert; robuster sind Ctrl+Z/X/C/V/Y"
-                + (" (betrifft nur einen stillgelegten Layer)" if dormant else ""),
-                evidence={"layer": sorted(hid_layers), "stillgelegt": dormant},
+                + " are ignored by many Linux programs; Ctrl+Z/X/C/V/Y are more robust"
+                + (" (only affects a dormant layer)" if dormant else ""),
+                evidence={"layer": sorted(hid_layers), "dormant": dormant},
                 hypothesis="B10",
             )
         )
@@ -648,16 +646,15 @@ def check_macros(ctx: Context) -> list[Finding]:
                 severity="warn",
                 category="host",
                 positions=used,
-                message=f"M{m['index']} ({m['steps']}) ergibt unter {ctx.model.host.xkb} "
-                "nicht sicher "
-                f"das Gewünschte: " + "; ".join(m.get("notes", [])),
-                evidence={"simuliert": m["preview"]},
+                message=f"M{m['index']} ({m['steps']}) may not produce the intended "
+                f"output under {ctx.model.host.xkb}: " + "; ".join(m.get("notes", [])),
+                evidence={"simulated": m["preview"]},
             )
         )
     return out
 
 
-# --------------------------------------------------------------------------- Regeln
+# --------------------------------------------------------------------------- Rules
 
 
 ARROW_SUFFIX = ("LEFT", "DOWN", "UP", "RIGHT")
@@ -720,9 +717,9 @@ def check_rules(ctx: Context) -> tuple[list[Finding], list[dict[str, Any]]]:
                     for p in _single_hold_paths(ctx.graph, layer)
                 }
                 if hands != {"L", "R"}:
-                    violations.append(f"L{layer}: Trigger nur {sorted(hands) or 'keine'}")
+                    violations.append(f"L{layer}: triggers only {sorted(hands) or 'none'}")
         else:
-            violations.append(f"unbekannte Prüfung {c.check!r}")
+            violations.append(f"unknown check {c.check!r}")
         results.append(
             {
                 "id": c.id,
@@ -739,8 +736,8 @@ def check_rules(ctx: Context) -> tuple[list[Finding], list[dict[str, Any]]]:
                     severity="error",
                     category="rule",
                     positions=vpos,
-                    message=f"Regel verletzt: {c.title} – " + "; ".join(violations),
-                    evidence={"verstoesse": violations},
+                    message=f"Rule violated: {c.title} – " + "; ".join(violations),
+                    evidence={"violations": violations},
                     constraint=c.id,
                 )
             )

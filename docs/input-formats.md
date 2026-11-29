@@ -1,63 +1,63 @@
-# Eingabeformate
+# Input formats
 
-Alle Eingaben liegen in `./data/input/` (im Container `/data/input/`). Der Ordner `data/`
-ist per `.gitignore` vom Repo ausgeschlossen. Die Parser tolerieren unbekannte Felder und
-melden fehlende Pflichtfelder mit Feldnamen und Index.
+All inputs live in `./data/input/` (in the container `/data/input/`). The `data/` folder is
+excluded from the repo via `.gitignore`. The parsers tolerate unknown fields and report
+missing required fields with field name and index.
 
-## Vial-Export (`*.vil`, auch `*.vial`)
+## Vial export (`*.vil`, also `*.vial`)
 
-Gelesen wird die neueste Datei im Eingabeordner (nach Änderungszeit), alternativ per
-`partitur … --vil <pfad>`. Parser: `backend/partitur/engine/vil.py`.
+The newest file in the input folder (by modification time) is read, or alternatively the one
+given with `partitur … --vil <path>`. Parser: `backend/partitur/engine/vil.py`.
 
-JSON-Objekt, Serialisierung wie vial-gui (`json.dumps` mit Standardoptionen, eine Zeile,
-`", "`/`": "` als Trenner). Ein Round-Trip ist dadurch byte-identisch.
+JSON object, serialized like vial-gui (`json.dumps` with default options, a single line,
+`", "`/`": "` as separators). This makes a round trip byte-identical.
 
-| Feld | Pflicht | Form (Cadence v1.12.3) |
+| Field | Required | Shape (Cadence v1.12.3) |
 |---|---|---|
 | `version` | – | `1` |
-| `uid` | – | 64-bit-Integer (Keyboard-UID); in Test-Fixtures durch Dummy ersetzt |
-| `layout` | ja | 16 Layer × 8 Matrixzeilen × 5 Spalten; `-1` = keine Taste (Daumenzeilen 3/7 haben nur Spalte 0 und 1) |
-| `tap_dance` | ja | 64 × `[on_tap, on_hold, on_double_tap, on_tap_hold, tapping_term_ms]` |
-| `macro` | ja | 32 × Liste von Aktionen (siehe unten), leer = `[]` |
+| `uid` | – | 64-bit integer (keyboard UID); replaced by a dummy in test fixtures |
+| `layout` | yes | 16 layers × 8 matrix rows × 5 columns; `-1` = no key (thumb rows 3/7 only have columns 0 and 1) |
+| `tap_dance` | yes | 64 × `[on_tap, on_hold, on_double_tap, on_tap_hold, tapping_term_ms]` |
+| `macro` | yes | 32 × list of actions (see below), empty = `[]` |
 | `combo` | – | 32 × `[k1, k2, k3, k4, output]` |
-| `key_override` | – | 32 × Objekt `trigger`, `replacement`, `layers` (Bitmaske), `trigger_mods`, `negative_mod_mask`, `suppressed_mods`, `options` |
-| `alt_repeat_key` | – | 32 × Objekt `keycode`, `alt_keycode`, `allowed_mods`, `options` |
-| `settings` | – | QMK-Settings als `{"<QSID>": wert}`; Klarnamen in `profiles/vial/qmk_settings.yaml` |
-| `encoder_layout`, `layout_options`, `vial_protocol`, `via_protocol` | – | werden unverändert durchgereicht |
+| `key_override` | – | 32 × object `trigger`, `replacement`, `layers` (bitmask), `trigger_mods`, `negative_mod_mask`, `suppressed_mods`, `options` |
+| `alt_repeat_key` | – | 32 × object `keycode`, `alt_keycode`, `allowed_mods`, `options` |
+| `settings` | – | QMK settings as `{"<QSID>": value}`; readable names in `profiles/vial/qmk_settings.yaml` |
+| `encoder_layout`, `layout_options`, `vial_protocol`, `via_protocol` | – | passed through unchanged |
 
-### Macro-Aktionen
+### Macro actions
 
-| Aktion | Bedeutung |
+| Action | Meaning |
 |---|---|
-| `["text", "…"]` | `send_string`: jedes Zeichen wird über die US-ASCII-Tabelle zu Keycode (+Shift). Unter `us-intl` erzeugen `' " \` ~ ^` dabei **Tottasten**. |
-| `["tap", kc, kc, …]` | Keycodes nacheinander tippen (auch mit Wrappern wie `LSFT(KC_4)`) |
-| `["down", kc, …]` / `["up", kc, …]` | Tasten halten / loslassen (z. B. `KC_RSHIFT`, `KC_RALT` für Ä) |
-| `["delay", ms]` | Pause, für die Ausgabe ohne Bedeutung |
+| `["text", "…"]` | `send_string`: each character is mapped via the US ASCII table to a keycode (+Shift). Under `us-intl`, `' " \` ~ ^` produce **dead keys** in the process. |
+| `["tap", kc, kc, …]` | tap keycodes one after another (also with wrappers like `LSFT(KC_4)`) |
+| `["down", kc, …]` / `["up", kc, …]` | hold / release keys (e.g. `KC_RSHIFT`, `KC_RALT` for Ä) |
+| `["delay", ms]` | pause, irrelevant for the output |
 
 ### Keycodes
 
-Decoder: `backend/partitur/engine/keycodes.py`. Er versteht:
+Decoder: `backend/partitur/engine/keycodes.py`. It understands:
 
-- Legacy-Namen (`KC_BSPACE`, `KC_SCOLON`, `KC_LCTRL`, `KC_PGDOWN`, `KC_PSCREEN`,
-  `KC_SCROLLLOCK`, `KC_AGIN`, `KC_PSTE`, `KC_MS_U`, `KC_BTN1`, `KC_WH_D` …), aktuelle
-  QMK-Namen und Kurzformen
-- Vial-Syntax `LT<n>(kc)`, `LM<n>(mods)`, `M<n>`
+- legacy names (`KC_BSPACE`, `KC_SCOLON`, `KC_LCTRL`, `KC_PGDOWN`, `KC_PSCREEN`,
+  `KC_SCROLLLOCK`, `KC_AGIN`, `KC_PSTE`, `KC_MS_U`, `KC_BTN1`, `KC_WH_D` …), current QMK
+  names and short forms
+- Vial syntax `LT<n>(kc)`, `LM<n>(mods)`, `M<n>`
 - `TD(n)`, `MO/DF/TG/TO/TT/OSL/PDF(n)`, `LT(n, kc)`, `LM(n, mods)`
-- Modifier-Wrapper `LSFT() LCTL() LALT() LGUI() RSFT() RCTL() RALT() RGUI()`, Kombinationen
-  `SGUI() LCA() MEH() HYPR() C_S()` …, auch verschachtelt
-- Mod-Tap `MT(MOD_…|MOD_…, kc)`, `*_T(kc)`, `OSM(mod)`
-- Sonderfunktionen `QK_BOOT`, `QK_REBOOT`, `CW_TOGG`, `QK_REP`, Space-Cadet …
-- numerische Keycodes `0x…` (Basis- und Modifier-Bereich)
+- modifier wrappers `LSFT() LCTL() LALT() LGUI() RSFT() RCTL() RALT() RGUI()`, combinations
+  `SGUI() LCA() MEH() HYPR() C_S()` …, also nested
+- mod-tap `MT(MOD_…|MOD_…, kc)`, `*_T(kc)`, `OSM(mod)`
+- special functions `QK_BOOT`, `QK_REBOOT`, `CW_TOGG`, `QK_REP`, Space Cadet …
+- numeric keycodes `0x…` (basic and modifier range)
 
-Unbekanntes wird als `Unknown` mit Begründung gemeldet (`partitur check`, API-Feld
-`unknown_keycodes`, rote Umrandung in der UI).
+Anything unknown is reported as `Unknown` with a reason (`partitur check`, API field
+`unknown_keycodes`, red outline in the UI).
 
-## keybr-Export (`typing-data.json`)
+## keybr export (`typing-data.json`)
 
-Dateiname fest: `data/input/typing-data.json` (~29 MB). Parser und Cache:
+Fixed file name: `data/input/typing-data.json` (~29 MB). Parser and cache:
 `backend/partitur/engine/keybr.py`.
 
-JSON-Array von Sessions:
+JSON array of sessions:
 
 ```json
 {"layout": "en-colemak-dh-matrix", "textType": "generated",
@@ -66,39 +66,41 @@ JSON-Array von Sessions:
  "histogram": [{"codePoint": 32, "hitCount": 22, "missCount": 1, "timeToType": 355}]}
 ```
 
-| Feld | Bedeutung |
+| Field | Meaning |
 |---|---|
-| `layout` | keybr-Layout; `en-colemak-dh-matrix` = Sweep-Ära (seit 2025-05-04), Standardfilter |
+| `layout` | keybr layout; `en-colemak-dh-matrix` = Sweep era (since 2025-05-04), default filter |
 | `textType` | `generated`, `natural`, `numbers` |
-| `timeStamp` | ISO-8601 UTC. **Die Datei ist nicht sortiert**; beim Laden wird sortiert. |
-| `length`, `time`, `errors` | Zeichen, Dauer in ms, Fehler |
-| `speed` | Zeichen pro Minute (WPM = speed / 5) |
-| `histogram[].timeToType` | ⌀ ms pro Treffer für dieses Zeichen; Aggregation gewichtet mit `hitCount` |
+| `timeStamp` | ISO 8601 UTC. **The file is not sorted**; it is sorted on load. |
+| `length`, `time`, `errors` | characters, duration in ms, errors |
+| `speed` | characters per minute (WPM = speed / 5) |
+| `histogram[].timeToType` | mean ms per hit for this character; aggregation weighted by `hitCount` |
 
-Abgedeckt sind nur Space, a–z, einzelne Großbuchstaben, 0–9 und `,`. Für Sonderzeichen,
-Umlaute und Symbol-Layer gibt es **keine** Tippdaten („keine Daten“, nicht „schlecht“).
+Only Space, a–z, single uppercase letters, 0–9 and `,` are covered. For special characters,
+umlauts and symbol layers there is **no** typing data ("no data", not "bad").
 
-Stand der echten Datei: 23.597 Sessions (2024-03-26 bis 2026-11-29), davon 5.920
+State of the real file: 23,597 sessions (2024-03-26 to 2026-11-29), of which 5,920 are
 `en-colemak-dh-matrix`.
 
 ### Cache
 
-`partitur keybr-import` (oder der erste API-Aufruf) schreibt `data/cache/keybr.sqlite`
-mit den Tabellen `sessions` (chronologische `id`) und `hist`. Der Cache wird neu gebaut,
-wenn sich Größe/Änderungszeit der Quelldatei oder die Parser-Version ändern.
+`partitur keybr-import` (or the first API call) writes `data/cache/keybr.sqlite` with the
+tables `sessions` (chronological `id`) and `hist`. The cache is rebuilt when the size or
+modification time of the source file or the parser version changes.
 
-## Eigene Korpora (Opt-in)
+## Own corpora (opt-in)
 
-- `data/corpus/*.txt` – eigene Texte (UTF-8) als Häufigkeitsbasis
-- `data/corpus/shell_history` – Shell-History, z. B. eine Kopie von
-  `~/.local/share/fish/fish_history` (fish), `~/.zsh_history` oder `~/.bash_history`
+- `data/corpus/*.txt` – your own texts (UTF-8) as a frequency basis
+- `data/corpus/shell_history` – shell history, e.g. a copy of
+  `~/.local/share/fish/fish_history` (fish), `~/.zsh_history` or `~/.bash_history`
 
-Verarbeitet wird nur auf ausdrücklichen Aufruf: `partitur corpus-import`. Ergebnis ist
-`data/cache/corpus_own.json` mit Zeichen- und Bigramm-Zählern, **keine Rohzeilen**. Danach
-erscheint in der Analyse das Profil „own“ (Gewichtung per `--mix DE/EN/Shell/Eigenes` bzw.
-API-Parameter `own`). Die Rohdateien können nach dem Import gelöscht werden.
+Processing only happens when explicitly invoked: `partitur corpus-import`. The result is
+`data/cache/corpus_own.json` with character and bigram counts, **no raw lines**. After that,
+the profile "own" appears in the analysis (weighting via `--mix DE/EN/Shell/Own` or the API
+parameter `own`). The raw files can be deleted after the import.
 
-## Vorschläge (`data/proposals/`)
+## Proposals (`data/proposals/`)
 
-- `P-<nnn>.json` nach `schemas/proposal.schema.json`, erzeugt von Claude Code (`/optimize`)
-- `state.json` – Status je Vorschlag (`neu` | `angenommen` | `abgelehnt`), von der UI gesetzt
+- `P-<nnn>.json` according to `schemas/proposal.schema.json`, created by Claude Code
+  (`/optimize`)
+- `state.json` – status per proposal (`new` | `accepted` | `rejected`), set by the UI;
+  legacy German values (`neu` | `angenommen` | `abgelehnt`) are migrated transparently

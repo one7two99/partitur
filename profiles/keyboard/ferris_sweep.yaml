@@ -1,22 +1,22 @@
-# Physisches Modell des Ferris Sweep (34 Tasten).
-# Abgeleitet aus der Cadence-.vil und abgeglichen mit der Vial-Definition
-# vial-qmk keyboards/ferris/sweep/keymaps/vial/vial.json (Matrix 8×5,
-# Spaltenversatz und Spaltenreihenfolge identisch).
+# Physical model of the Ferris Sweep (34 keys).
+# Derived from the Cadence .vil and cross-checked with the Vial definition
+# vial-qmk keyboards/ferris/sweep/keymaps/vial/vial.json (matrix 8×5,
+# column stagger and column order identical).
 #
-# Matrix: Zeilen 0–3 links, 4–7 rechts; 0/4 oben, 1/5 Home-Row, 2/6 unten, 3/7 Daumen.
-# Links: Spalte 0 = Pinky (außen) … 4 = Zeigefinger innen.
-# Rechts: Spalte 0 = Zeigefinger innen … 4 = Pinky (außen).
-# Daumen links: 0 = außen (Space), 1 = innen (Tab); rechts: 0 = innen (Enter), 1 = außen (Bksp).
+# Matrix: rows 0–3 left, 4–7 right; 0/4 top, 1/5 home row, 2/6 bottom, 3/7 thumbs.
+# Left: column 0 = pinky (outer) … 4 = index finger inner.
+# Right: column 0 = index finger inner … 4 = pinky (outer).
+# Left thumb: 0 = outer (Space), 1 = inner (Tab); right: 0 = inner (Enter), 1 = outer (Bksp).
 #
-# Koordinaten: Tastenmittelpunkt in Tasteneinheiten (u), y wächst nach unten,
-# rot in Grad im Uhrzeigersinn um den Mittelpunkt.
+# Coordinates: key centre in key units (u), y grows downwards,
+# rot in degrees clockwise around the centre.
 
 id: ferris_sweep
 name: Ferris Sweep
 matrix: {rows: 8, cols: 5}
 
 keys:
-  # --- linke Hälfte ---------------------------------------------------------
+  # --- left half ------------------------------------------------------------
   - {matrix: [0, 0], x: 0.5,  y: 1.75, hand: L, finger: pinky,  row: top,    column: pinky}
   - {matrix: [0, 1], x: 1.5,  y: 1.0,  hand: L, finger: ring,   row: top,    column: ring}
   - {matrix: [0, 2], x: 2.5,  y: 0.5,  hand: L, finger: middle, row: top,    column: middle}
@@ -34,7 +34,7 @@ keys:
   - {matrix: [2, 4], x: 4.5,  y: 3.25, hand: L, finger: index,  row: bottom, column: index_inner}
   - {matrix: [3, 0], x: 3.9,  y: 4.45, rot: 15, hand: L, finger: thumb, row: thumb, column: thumb_outer}
   - {matrix: [3, 1], x: 5.0,  y: 4.85, rot: 30, hand: L, finger: thumb, row: thumb, column: thumb_inner}
-  # --- rechte Hälfte --------------------------------------------------------
+  # --- right half -----------------------------------------------------------
   - {matrix: [4, 0], x: 7.25,  y: 1.25, hand: R, finger: index,  row: top,    column: index_inner}
   - {matrix: [4, 1], x: 8.25,  y: 1.0,  hand: R, finger: index,  row: top,    column: index}
   - {matrix: [4, 2], x: 9.25,  y: 0.5,  hand: R, finger: middle, row: top,    column: middle}
@@ -53,8 +53,8 @@ keys:
   - {matrix: [7, 0], x: 6.75,  y: 4.85, rot: -30, hand: R, finger: thumb, row: thumb, column: thumb_inner}
   - {matrix: [7, 1], x: 7.85,  y: 4.45, rot: -15, hand: R, finger: thumb, row: thumb, column: thumb_outer}
 
-# Effort-Grid: Grundkosten eines Tastenanschlags je Position (niedriger = besser).
-# Home-Row-Zeigefinger = 1.0. Wird in Phase 2 von der Kostenfunktion genutzt.
+# Effort grid: base cost of a keystroke per position (lower = better).
+# Home-row index finger = 1.0. Used by the cost function since phase 2.
 effort:
   tap:
     #            pinky ring middle index index_inner
@@ -62,7 +62,7 @@ effort:
     home:   {pinky: 1.6, ring: 1.3, middle: 1.1, index: 1.0, index_inner: 2.0}
     bottom: {pinky: 2.6, ring: 2.2, middle: 1.8, index: 1.5, index_inner: 2.6}
     thumb:  {thumb_outer: 1.2, thumb_inner: 1.0}
-  # Aufschlag, wenn die Taste als Layer-/Modifier-Trigger gehalten wird
+  # Surcharge when the key is held as a layer/modifier trigger
   hold:
     thumb: 0.5
     index: 1.0

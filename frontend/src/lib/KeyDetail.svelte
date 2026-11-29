@@ -25,7 +25,7 @@
     </h3>
     {#if phys}
       <p class="muted">
-        {phys.hand === "L" ? "links" : "rechts"}, {fingerLabel(phys.finger)}, {rowLabel(
+        {phys.hand === "L" ? "left" : "right"}, {fingerLabel(phys.finger)}, {rowLabel(
           phys.row_name,
         )}
       </p>
@@ -35,25 +35,25 @@
   <dl>
     <dt>Keycode</dt>
     <dd><code>{key.raw}</code></dd>
-    <dt>Art</dt>
+    <dt>Type</dt>
     <dd>{KIND_LABEL[key.kind] ?? key.kind}</dd>
     {#if key.tap_dance !== undefined}
-      <dt>Tap-Dance</dt>
-      <dd>TD{key.tap_dance} · Tapping Term {key.tapping_term} ms</dd>
+      <dt>Tap dance</dt>
+      <dd>TD{key.tap_dance} · tapping term {key.tapping_term} ms</dd>
     {/if}
   </dl>
 
   {#if key.slots.length}
     <table>
-      <thead><tr><th>Zustand</th><th>Ausgabe</th><th>Keycode</th></tr></thead>
+      <thead><tr><th>State</th><th>Output</th><th>Keycode</th></tr></thead>
       <tbody>
         {#each key.slots as s (s.state)}
           <tr class:dead={s.kind === "dead"}>
             <td>{STATE_LABEL[s.state]}</td>
             <td title={describeOutput(s)}>
               <strong>{show(s)}</strong>
-              {#if s.kind === "dead"}<span class="badge dead">Tottaste</span>{/if}
-              {#if s.uncertain}<span class="badge warn">unsicher</span>{/if}
+              {#if s.kind === "dead"}<span class="badge dead">dead key</span>{/if}
+              {#if s.uncertain}<span class="badge warn">uncertain</span>{/if}
               <div class="muted small">{describeOutput(s)}</div>
             </td>
             <td><code>{s.raw}</code></td>
@@ -65,14 +65,14 @@
 
   {#if key.transparent_origin}
     <p class="muted">
-      Transparent: fällt auf L{key.transparent_origin.layer} durch (<code
+      Transparent: falls through to L{key.transparent_origin.layer} (<code
         >{key.transparent_origin.raw}</code
-      >, angenommen: Layer wurde aus dem Basis-Layer aktiviert).
+      >, assuming the layer was activated from the base layer).
     </p>
   {/if}
   {#if key.unknown?.length}
     <p class="error">
-      Unbekannte Keycodes: {key.unknown.map((u) => `${u.raw} (${u.reason})`).join(", ")}
+      Unknown keycodes: {key.unknown.map((u) => `${u.raw} (${u.reason})`).join(", ")}
     </p>
   {/if}
 </aside>

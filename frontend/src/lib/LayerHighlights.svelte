@@ -9,7 +9,7 @@
   }
   let { layout, keys }: Props = $props();
 
-  // Pro Layer eine Tastatur mit den beteiligten Tasten hervorgehoben
+  // One keyboard per layer with the involved keys highlighted
   const byLayer = $derived.by(() => {
     const m: Record<number, Record<string, string>> = {};
     for (const k of keys) (m[k.layer] ??= {})[`${k.row},${k.col}`] = k.role ?? "finding";

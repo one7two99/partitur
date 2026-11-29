@@ -1,4 +1,4 @@
-"""Pfade und YAML-Profile (Keyboard, Host-Layouts, QMK-Settings)."""
+"""Paths and YAML profiles (keyboard, host layouts, QMK settings)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import yaml
 
 
 def home_dir() -> Path:
-    """Projektwurzel mit profiles/, config/, schemas/ (im Container /app)."""
+    """Project root with profiles/, config/, schemas/ (/app in the container)."""
     env = os.environ.get("PARTITUR_HOME")
     if env:
         return Path(env)
@@ -20,7 +20,7 @@ def home_dir() -> Path:
 
 
 def data_dir() -> Path:
-    """Datenordner (input, corpus, cache, analysis, proposals); im Container /data."""
+    """Data folder (input, corpus, cache, analysis, proposals); /data in the container."""
     env = os.environ.get("PARTITUR_DATA")
     return Path(env) if env else home_dir() / "data"
 
@@ -112,8 +112,8 @@ class HostProfile:
     id: str
     name: str
     xkb: str
-    level3_key: str | None  # Mod-Kürzel, das als AltGr wirkt (z. B. RALT)
-    keys: dict[str, list[Any]]  # xkb-Name -> [base, shift, altgr, shift_altgr]
+    level3_key: str | None  # mod abbreviation that acts as AltGr (e.g. RALT)
+    keys: dict[str, list[Any]]  # xkb name -> [base, shift, altgr, shift_altgr]
     dead_keys: dict[str, DeadKey]
 
 
@@ -129,7 +129,7 @@ def list_hosts() -> list[dict[str, Any]]:
 def load_host(host_id: str = "us-intl") -> HostProfile:
     path = home_dir() / "profiles" / "host" / f"{host_id}.yaml"
     if not path.exists():
-        raise FileNotFoundError(f"Host-Profil '{host_id}' nicht gefunden ({path})")
+        raise FileNotFoundError(f"Host profile '{host_id}' not found ({path})")
     raw = _load_yaml(path)
     dead = {
         name: DeadKey(name, d.get("space"), dict(d.get("compose") or {}))
@@ -145,7 +145,7 @@ def load_host(host_id: str = "us-intl") -> HostProfile:
     )
 
 
-# --------------------------------------------------------------------------- QMK-Settings
+# --------------------------------------------------------------------------- QMK settings
 
 
 @lru_cache(maxsize=1)
@@ -155,7 +155,7 @@ def load_qmk_settings_defs() -> dict[int, dict[str, Any]]:
 
 
 def describe_settings(settings: dict[int, int]) -> list[dict[str, Any]]:
-    """Löst QSIDs in Klarnamen auf; Bitfelder werden in einzelne Optionen zerlegt."""
+    """Resolves QSIDs to readable names; bit fields are split into individual options."""
     defs = load_qmk_settings_defs()
     out: list[dict[str, Any]] = []
     for qsid, value in sorted(settings.items()):
@@ -165,7 +165,7 @@ def describe_settings(settings: dict[int, int]) -> list[dict[str, Any]]:
                 {
                     "id": qsid,
                     "group": "?",
-                    "name": f"Unbekannte Einstellung {qsid}",
+                    "name": f"Unknown setting {qsid}",
                     "value": value,
                     "known": False,
                 }

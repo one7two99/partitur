@@ -1,7 +1,7 @@
-"""Lesen und Schreiben von Vial-Exporten (``*.vil`` / ``*.vial``).
+"""Reading and writing Vial exports (``*.vil`` / ``*.vial``).
 
-Das Original-Dict bleibt unverändert erhalten (``VialFile.raw``), damit Export
-und Round-Trip alle Felder, ihre Reihenfolge und unbekannte Felder bewahren.
+The original dict is kept unchanged (``VialFile.raw``) so that export and round trip
+preserve all fields, their order and unknown fields.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from .keycodes import Action, parse
 
 
 class VilError(ValueError):
-    """Klare Fehlermeldung für ungültige oder unvollständige Vial-Dateien."""
+    """Clear error message for invalid or incomplete Vial files."""
 
 
 REQUIRED = ("layout", "tap_dance", "macro")
@@ -56,7 +56,7 @@ class MacroStep:
 @dataclass(frozen=True)
 class Combo:
     index: int
-    keys: tuple[Action, ...]  # nur belegte Tasten
+    keys: tuple[Action, ...]  # assigned keys only
     output: Action
 
     @property
@@ -109,46 +109,44 @@ class VialFile:
 
 def _parse_macro(index: int, entry: Any) -> list[MacroStep]:
     if not isinstance(entry, list):
-        raise VilError(
-            f"macro[{index}]: Liste von Aktionen erwartet, gefunden {type(entry).__name__}"
-        )
+        raise VilError(f"macro[{index}]: list of actions expected, found {type(entry).__name__}")
     steps: list[MacroStep] = []
     for j, act in enumerate(entry):
         if not isinstance(act, list) or not act or not isinstance(act[0], str):
-            raise VilError(f'macro[{index}][{j}]: Aktion der Form ["typ", …] erwartet')
+            raise VilError(f'macro[{index}][{j}]: action of the form ["type", …] expected')
         steps.append(MacroStep(act[0], tuple(act[1:])))
     return steps
 
 
 def parse_vil(data: dict[str, Any], path: Path | None = None) -> VialFile:
     if not isinstance(data, dict):
-        raise VilError("Vial-Datei: JSON-Objekt erwartet")
+        raise VilError("Vial file: JSON object expected")
     missing = [k for k in REQUIRED if k not in data]
     if missing:
-        raise VilError(f"Vial-Datei: Pflichtfeld(er) fehlen: {', '.join(missing)}")
+        raise VilError(f"Vial file: required field(s) missing: {', '.join(missing)}")
 
     layout = data["layout"]
     if not isinstance(layout, list) or not layout:
-        raise VilError("layout: nicht-leere Liste von Layern erwartet")
+        raise VilError("layout: non-empty list of layers expected")
     shape = None
     for li, layer in enumerate(layout):
         if not isinstance(layer, list) or not all(isinstance(r, list) for r in layer):
-            raise VilError(f"layout[{li}]: Liste von Matrixzeilen erwartet")
+            raise VilError(f"layout[{li}]: list of matrix rows expected")
         s = (len(layer), tuple(len(r) for r in layer))
         if shape is None:
             shape = s
         elif s != shape:
-            raise VilError(f"layout[{li}]: Matrixform {s} weicht von Layer 0 {shape} ab")
+            raise VilError(f"layout[{li}]: matrix shape {s} differs from layer 0 {shape}")
         for ri, row in enumerate(layer):
             for ci, kc in enumerate(row):
                 if not isinstance(kc, str | int):
-                    raise VilError(f"layout[{li}][{ri}][{ci}]: Keycode muss String oder -1 sein")
+                    raise VilError(f"layout[{li}][{ri}][{ci}]: keycode must be a string or -1")
 
     tds: list[TapDance] = []
     for i, td in enumerate(data["tap_dance"]):
         if not isinstance(td, list) or len(td) != 5:
             raise VilError(
-                f"tap_dance[{i}]: [on_tap, on_hold, on_double_tap, on_tap_hold, term] erwartet"
+                f"tap_dance[{i}]: [on_tap, on_hold, on_double_tap, on_tap_hold, term] expected"
             )
         acts = [parse(x) for x in td[:4]]
         tds.append(
@@ -168,14 +166,14 @@ def parse_vil(data: dict[str, Any], path: Path | None = None) -> VialFile:
     combos: list[Combo] = []
     for i, c in enumerate(data.get("combo", [])):
         if not isinstance(c, list) or len(c) != 5:
-            raise VilError(f"combo[{i}]: [k1, k2, k3, k4, output] erwartet")
+            raise VilError(f"combo[{i}]: [k1, k2, k3, k4, output] expected")
         keys = tuple(a for a in (parse(k) for k in c[:4]) if a is not None and a.raw != "KC_NO")
         combos.append(Combo(i, keys, parse(c[4]) or parse("KC_NO")))  # type: ignore[arg-type]
 
     kos: list[KeyOverride] = []
     for i, ko in enumerate(data.get("key_override", [])):
         if not isinstance(ko, dict):
-            raise VilError(f"key_override[{i}]: Objekt erwartet")
+            raise VilError(f"key_override[{i}]: object expected")
         kos.append(
             KeyOverride(
                 i,
@@ -189,7 +187,7 @@ def parse_vil(data: dict[str, Any], path: Path | None = None) -> VialFile:
     try:
         settings = {int(k): int(v) for k, v in settings_raw.items()}
     except (TypeError, ValueError) as e:
-        raise VilError(f"settings: ID→Zahl erwartet ({e})") from e
+        raise VilError(f"settings: ID→number expected ({e})") from e
 
     return VialFile(
         path=path,
@@ -208,26 +206,26 @@ def load_vil(path: Path) -> VialFile:
     try:
         text = path.read_text(encoding="utf-8")
     except OSError as e:
-        raise VilError(f"{path}: nicht lesbar ({e})") from e
+        raise VilError(f"{path}: not readable ({e})") from e
     try:
         data = json.loads(text)
     except json.JSONDecodeError as e:
-        raise VilError(f"{path}: kein gültiges JSON ({e})") from e
+        raise VilError(f"{path}: not valid JSON ({e})") from e
     return parse_vil(data, path)
 
 
 def dump_vil(raw: dict[str, Any]) -> str:
-    """Serialisiert wie vial-gui (json.dumps mit Standardoptionen)."""
+    """Serializes like vial-gui (json.dumps with default options)."""
     return json.dumps(raw)
 
 
 def find_input(input_dir: Path) -> Path:
-    """Neueste ``*.vil``/``*.vial`` im Eingabeordner."""
+    """Newest ``*.vil``/``*.vial`` in the input folder."""
     files = sorted(
         [*input_dir.glob("*.vil"), *input_dir.glob("*.vial")],
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
     if not files:
-        raise VilError(f"Keine *.vil- oder *.vial-Datei in {input_dir} gefunden")
+        raise VilError(f"No *.vil or *.vial file found in {input_dir}")
     return files[0]

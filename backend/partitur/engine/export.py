@@ -1,9 +1,9 @@
-"""Export angenommener Vorschläge als gepatchte .vil plus Changelog (Phase 4).
+"""Export of accepted proposals as a patched .vil plus changelog (phase 4).
 
-- Die Vorschläge werden nacheinander auf eine Kopie angewendet; alle übrigen Felder
-  (inkl. ``uid``, ``settings``, Feldreihenfolge) bleiben unverändert.
-- Serialisierung wie vial-gui (``json.dumps``), daher byte-identisch, wenn nichts geändert wird.
-- Die neue Version folgt den Regeln aus Cadence ``VERSIONING.md`` (Vorschlag, überschreibbar).
+- The proposals are applied one after another to a copy; all other fields
+  (incl. ``uid``, ``settings``, field order) stay unchanged.
+- Serialized like vial-gui (``json.dumps``), hence byte-identical if nothing changes.
+- The new version follows the rules of Cadence ``VERSIONING.md`` (suggestion, overridable).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ class ExportError(ValueError):
 
 
 def vil_diff(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
-    """Semantischer Unterschied zweier .vil-Dicts, feldgenau."""
+    """Semantic, field-level difference between two .vil dicts."""
     out: list[dict[str, Any]] = []
     for key in sorted(set(a) | set(b)):
         va, vb = a.get(key), b.get(key)
@@ -104,12 +104,12 @@ class Version:
 def parse_version(filename: str) -> Version:
     m = VERSION_RE.match(Path(filename).stem)
     if not m:
-        raise ExportError(f"{filename}: keine Version im Dateinamen (erwartet …_v1_12_3.vil)")
+        raise ExportError(f"{filename}: no version in the file name (expected …_v1_12_3.vil)")
     return Version(m["stem"], int(m["maj"]), int(m["min"]), int(m["pat"]))
 
 
 def classify(model: LayoutModel, diff: list[dict[str, Any]]) -> tuple[str, list[str]]:
-    """Versionsstufe nach Cadence VERSIONING.md (Vorschlag)."""
+    """Version level according to Cadence VERSIONING.md (suggestion)."""
     level, reasons = "patch", []
 
     def raise_to(lv: str, why: str) -> None:
@@ -129,41 +129,41 @@ def classify(model: LayoutModel, diff: list[dict[str, Any]]) -> tuple[str, list[
             kv = model.key(d["layer"], d["row"], d["col"])
             if d["layer"] == 0:
                 if kv.phys.row_name == "thumb":
-                    raise_to("major", f"{where}: Daumentaste ändert sich")
+                    raise_to("major", f"{where}: thumb key changes")
                 elif any(s.output.kind == "layer" for s in kv.slots):
-                    raise_to("major", f"{where}: Layer-Zugangstaste ändert sich")
+                    raise_to("major", f"{where}: layer access key changes")
                 else:
-                    raise_to("major", f"{where}: Basis-Layer ändert sich")
+                    raise_to("major", f"{where}: base layer changes")
             elif d["before"] in ("KC_NO", "KC_TRNS"):
-                raise_to("minor", f"{where}: leere Position bekommt erstmals eine Belegung")
+                raise_to("minor", f"{where}: empty position gets an assignment for the first time")
             else:
                 raise_to(
                     "major" if _is_layer_key(d["before"]) else "patch",
-                    f"{where}: Belegung geändert",
+                    f"{where}: assignment changed",
                 )
         elif d["area"] == "tap_dance":
             was_empty = all(x == "KC_NO" for x in d["before"][:4])
             if was_empty:
-                raise_to("minor", f"TD({d['index']}) neu definiert")
+                raise_to("minor", f"TD({d['index']}) newly defined")
             elif d["index"] in base_tds and d["before"][:4] != d["after"][:4]:
-                raise_to("major", f"TD({d['index']}) liegt auf L0: Basis-Layer ändert sich")
+                raise_to("major", f"TD({d['index']}) is on L0: base layer changes")
             elif d["before"][:4] == d["after"][:4]:
-                raise_to("patch", f"TD({d['index']}): Tapping Term angepasst")
+                raise_to("patch", f"TD({d['index']}): tapping term adjusted")
             else:
-                raise_to("patch", f"TD({d['index']}) geändert")
+                raise_to("patch", f"TD({d['index']}) changed")
         elif d["area"] == "macro":
             raise_to(
                 "minor" if not d["before"] else "patch",
-                f"M{d['index']} {'neu belegt' if not d['before'] else 'korrigiert'}",
+                f"M{d['index']} {'newly assigned' if not d['before'] else 'corrected'}",
             )
         elif d["area"] == "combo":
             empty = all(x == "KC_NO" for x in d["before"])
             raise_to(
                 "minor" if empty else "patch",
-                f"Combo {d['index']} {'neu' if empty else 'geändert'}",
+                f"Combo {d['index']} {'added' if empty else 'changed'}",
             )
         else:
-            raise_to("patch", f"{d['area']} geändert")
+            raise_to("patch", f"{d['area']} changed")
     return level, reasons
 
 
@@ -263,12 +263,12 @@ def build_changelog(
         L.append(f"- **Risk:** {p.data['risk']}")
         sim = (sims or {}).get(p.id)
         if sim:
-            sb, sa = sim["summary"]["vorher"], sim["summary"]["nachher"]
-            cost = sim["kennzahlen"]["mix"]["kosten_pro_zeichen"]
+            sb, sa = sim["summary"]["before"], sim["summary"]["after"]
+            cost = sim["metrics"]["mix"]["cost_per_char"]
             L.append(
                 f"- **Partitur check:** findings {sb['error']}/{sb['warn']}/{sb['info']} → "
                 f"{sa['error']}/{sa['warn']}/{sa['info']} (error/warn/info), "
-                f"cost per char {cost['vorher']} → {cost['nachher']}"
+                f"cost per char {cost['before']} → {cost['after']}"
             )
         L.append("")
     L.append("### Version rationale")
@@ -306,9 +306,9 @@ def build_export(
     sims: dict[str, dict[str, Any]] | None = None,
 ) -> ExportResult:
     if not props:
-        raise ExportError("Keine angenommenen Vorschläge – nichts zu exportieren")
+        raise ExportError("No accepted proposals – nothing to export")
     if model.vil.path is None:
-        raise ExportError("Quelldatei unbekannt")
+        raise ExportError("Source file unknown")
     old = parse_version(model.vil.path.name)
     raw: dict[str, Any] = copy.deepcopy(model.vil.raw)
     per_prop: list[list[dict[str, Any]]] = []
@@ -316,20 +316,20 @@ def build_export(
         current = parse_vil(raw, model.vil.path)
         new_raw, problems = apply(current, p)
         if problems:
-            raise ExportError(f"{p.id} lässt sich nicht sauber anwenden: " + "; ".join(problems))
+            raise ExportError(f"{p.id} cannot be applied cleanly: " + "; ".join(problems))
         per_prop.append(vil_diff(raw, new_raw))
         raw = new_raw
     diff = vil_diff(model.vil.raw, raw)
     suggested, reasons = classify(model, diff)
     lv = level or suggested
     if lv not in LEVELS:
-        raise ExportError(f"Versionsstufe muss eine von {', '.join(LEVELS)} sein")
+        raise ExportError(f"version level must be one of {', '.join(LEVELS)}")
     new = old.bump(lv)
-    # Ergebnis muss wieder eine gültige .vil sein und alle Keycodes kennen
+    # The result must again be a valid .vil with only known keycodes
     final = parse_vil(json.loads(dump_vil(raw)), model.vil.path)
     unknown = build_model(final, model.host, model.keyboard).unknown_keycodes()
     if unknown:
-        raise ExportError(f"Unbekannte Keycodes im Ergebnis: {unknown}")
+        raise ExportError(f"Unknown keycodes in the result: {unknown}")
     changelog = build_changelog(
         model, old, new, sorted(props, key=lambda x: x.id), per_prop, lv, reasons, sims
     )
@@ -352,7 +352,7 @@ def write_export(result: ExportResult, out_dir: Path) -> list[Path]:
     vil = out_dir / result.filename
     md = out_dir / f"CHANGELOG-v{result.version_new}.md"
     if vil.exists():
-        raise ExportError(f"{vil.name} existiert bereits – nicht überschrieben")
+        raise ExportError(f"{vil.name} already exists – not overwritten")
     vil.write_text(result.vil_text, encoding="utf-8")
     md.write_text(result.changelog, encoding="utf-8")
     result.files = [vil.name, md.name]

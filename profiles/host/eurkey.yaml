@@ -1,10 +1,11 @@
-# Automatisch erzeugt – nicht von Hand bearbeiten.
+# Generated automatically – do not edit by hand.
 id: eurkey
 name: EurKEY (US-based layout with European letters)
 xkb: eu(basic)
 default: false
 level3_key: RALT
-source: Generiert mit scripts/gen_host_profiles.py aus xkeyboard-config (setxkbmap -print | xkbcomp) und der en_US.UTF-8-Compose-Tabelle.
+source: Generated with scripts/gen_host_profiles.py from xkeyboard-config (setxkbmap -print | xkbcomp) and the en_US.UTF-8
+  Compose table.
 levels:
 - base
 - shift

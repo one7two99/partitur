@@ -7,213 +7,211 @@
 
 # Partitur
 
-**Partitur** ist ein lokales Analyse-Dashboard für Tastaturlayouts auf programmierbaren
-Split-Keyboards. Es liest die **Vial-Konfiguration** (`.vil`/`.vial`) und die **echten
-Tippdaten von [keybr.com](https://www.keybr.com)** und schlägt auf dieser Grundlage eine
-**personalisierte Optimierung** des Layouts vor – nicht nach allgemeinen Faustregeln,
-sondern danach, wie *du* auf *deiner* Konfiguration tatsächlich tippst.
+**Partitur** is a local analysis dashboard for keyboard layouts on programmable split
+keyboards. It reads the **Vial configuration** (`.vil`/`.vial`) and your **real typing data
+from [keybr.com](https://www.keybr.com)**, and on that basis proposes a **personalized
+optimization** of the layout – not by general rules of thumb, but by how *you* actually type
+on *your* configuration.
 
-Eine Partitur zeigt alle Stimmen gleichzeitig – Partitur zeigt alle Layer eines Layouts
-gleichzeitig.
+A score (German: *Partitur*) shows all voices at once – Partitur shows all layers of a layout
+at once.
 
-![Alle Layer auf einen Blick](docs/screenshots/001-all-layers.png)
+![All layers at a glance](docs/screenshots/001-all-layers.png)
 
-## Warum 34 Tasten?
+> Note: the screenshots still show the previous German UI.
 
-Partitur ist für das Layout [Cadence](https://github.com/one7two99/cadence) auf dem
-**Ferris Sweep** entstanden, einem 34-Tasten-Split-Keyboard. Ich bin persönlich vom
-Sweep bzw. von 34-Tasten-Keyboards überzeugt – deshalb wird Partitur primär darauf
-entwickelt und getestet.
+## Why 34 keys?
 
-Die Analyse ist aber nicht an den Sweep gebunden: Das physische Modell (Tastenpositionen,
-Finger, Effort-Grid) ist eine Profildatei unter `profiles/keyboard/`. Mit einem eigenen
-Profil lässt sich Partitur auch für andere Tastaturen wie das **Corne** (36/42 Tasten)
-nutzen und optimieren.
+Partitur was built for the [Cadence](https://github.com/one7two99/cadence) layout on the
+**Ferris Sweep**, a 34-key split keyboard. I am personally convinced of the Sweep and of
+34-key keyboards – which is why Partitur is primarily developed and tested on it.
 
-## Funktionen
+The analysis is not tied to the Sweep, though: the physical model (key positions, fingers,
+effort grid) is a profile file under `profiles/keyboard/`. With a profile of your own,
+Partitur can also be used to analyze and optimize other keyboards such as the **Corne**
+(36/42 keys).
 
-### Layout verstehen
+## Features
 
-- **Alle Layer gleichzeitig** in echter Sweep-Geometrie, dazu eine Einzelansicht mit allen
-  Details pro Taste: Tap, Hold, Double-Tap und Tap-Hold aus den Tap-Dances, Keycode,
-  Finger und Reihe.
-- **Layer-Trigger farbig markiert:** Welche Taste muss ich halten, tippen+halten oder
-  einrasten, um diesen Layer zu erreichen?
-- **Zeichen statt Keycodes:** Partitur löst alles unter dem Host-Layout des Betriebssystems
-  auf – Standard ist US-International mit Tottasten (`us(intl)`), dazu `us`, `de`,
-  `us-altgr-intl` und `eurkey`. Tottasten werden markiert, Macros werden simuliert und als
-  Ergebnis angezeigt (z. B. `$()←`, `2>&1`, `Ä`).
-- **Keycode-Decoder** für Legacy- und aktuelle QMK-Namen, Vial-Syntax (`LT3(KC_ENTER)`)
-  und alle gängigen Wrapper; Unbekanntes wird gemeldet, nie verschluckt.
-- **Datei-Ansicht:** Ressourcen (freie Tap-Dances, Macros, Combos, Key-Overrides, leere
-  Layer) und alle QMK-Settings im Klartext.
+### Understand the layout
 
-![Einzelansicht mit Layer-Triggern](docs/screenshots/002-single-layer.png)
+- **All layers at once** in real Sweep geometry, plus a single-layer view with every detail
+  per key: tap, hold, double-tap and tap-hold from the tap dances, keycode, finger and row.
+- **Layer triggers highlighted in color:** which key do I have to hold, tap+hold or lock to
+  reach this layer?
+- **Characters instead of keycodes:** Partitur resolves everything under the operating
+  system's host layout – the default is US International with dead keys (`us(intl)`), plus
+  `us`, `de`, `us-altgr-intl` and `eurkey`. Dead keys are marked, macros are simulated and
+  shown as their result (e.g. `$()←`, `2>&1`, `Ä`).
+- **Keycode decoder** for legacy and current QMK names, Vial syntax (`LT3(KC_ENTER)`) and all
+  common wrappers; anything unknown is reported, never swallowed.
+- **File view:** resources (free tap dances, macros, combos, key overrides, empty layers) and
+  all QMK settings in plain language.
 
-### Layout analysieren (deterministisch, ohne KI)
+![Single-layer view with layer triggers](docs/screenshots/002-single-layer.png)
 
-- **Erzeugungsgraph:** Für jedes Zeichen, jede Funktion und jeden Shortcut alle Wege
-  dorthin – Layer-Zugang, Taste, Home-Row-Mod-Akkorde, Tap-Dance-Zustand, Macro, Combo,
-  Tottaste + Space oder Tottasten-Komposition (`'` + `e` = `é`). Physisch unmögliche Wege
-  (dieselbe Taste halten und tippen, derselbe Finger) werden verworfen.
-- **Vollständigkeit:** Sind alle Zeichen einer deutschen und einer US-Tastatur, alle
-  Funktionstasten und wichtige Shortcuts erreichbar – bequem, nur umständlich oder gar
-  nicht? Mit Kosten, Anzahl der Wege und allen Alternativen.
-- **Findings** mit Schweregrad und Hervorhebung der betroffenen Tasten: unerreichbare
-  Layer, Same-Key- und Same-Finger-Konflikte mit Layer-Triggern, Tottasten auf dem
-  Basis-Layer, Tap-Dance-Latenz, Doppelbelegungen, freie Ressourcen, problematische
-  Keycodes (z. B. `KC_COPY` unter Linux).
-- **Designregeln und Constraints:** Bewusste Entscheidungen werden in
-  `config/constraints.yaml` festgehalten und nicht als Fehler gewertet; gesperrte Regeln
-  (z. B. „keine Holds auf der inneren Spalte“) werden geprüft.
-- **Kennzahlen** auf Basis von Häufigkeitsmodellen für Deutsch, Englisch und Shell/Code
-  (mischbar per Regler, optional mit eigenen Texten und der eigenen Shell-History):
-  Kosten pro Zeichen, Layer-Zugriffe und -Wechsel, Same-Finger-Bigramme,
-  Handwechselrate, Last pro Finger.
-- **Layer-Navigationsgraph:** Welcher Layer wird über welche Taste und Hand erreicht?
+### Analyze the layout (deterministic, without AI)
+
+- **Generation graph:** for every character, function and shortcut, all ways to produce it –
+  layer access, key, home-row-mod chords, tap-dance state, macro, combo, dead key + Space or
+  dead-key composition (`'` + `e` = `é`). Physically impossible ways (holding and tapping the
+  same key, the same finger) are discarded.
+- **Completeness:** are all characters of a German and a US keyboard, all function keys and
+  important shortcuts reachable – comfortably, only cumbersomely, or not at all? With cost,
+  number of ways and all alternatives.
+- **Findings** with severity and highlighting of the affected keys: unreachable layers,
+  same-key and same-finger conflicts with layer triggers, dead keys on the base layer,
+  tap-dance latency, duplicate assignments, free resources, problematic keycodes (e.g.
+  `KC_COPY` under Linux).
+- **Design rules and constraints:** deliberate decisions are recorded in
+  `config/constraints.yaml` and not counted as errors; locked rules (e.g. "no holds on the
+  inner column") are checked.
+- **Metrics** based on frequency models for German, English and shell/code (mixable with a
+  slider, optionally with your own texts and your own shell history): cost per character,
+  layer accesses and switches, same-finger bigrams, hand alternation rate, load per finger.
+- **Layer navigation graph:** which layer is reached via which key and hand?
 
 ![Findings](docs/screenshots/003-findings.png)
 
-![Vollständigkeit mit allen Wegen](docs/screenshots/004-analysis-completness.png)
+![Completeness with all ways](docs/screenshots/004-analysis-completness.png)
 
-### Echte Tippdaten auswerten (keybr.com)
+### Evaluate real typing data (keybr.com)
 
-- **Import des keybr-Exports** (auch große Dateien mit zehntausenden Sessions), sortiert,
-  gefiltert und lokal gecacht.
-- **Heatmap auf dem Keyboard:** ms pro Zeichen, Fehlerrate und Treffer pro Taste.
-- **Verläufe** über die Zeit – Gesamt-WPM mit Layoutwechseln, ms nach Tastenart, Finger und
-  ausgewählten Zeichen.
-- **Schwachstellen-Ranking** nach Taste, Finger und Reihe.
-- **Tap-Dance-Effekt vs. Finger-Effekt:** Sind Tap-Dance-Tasten langsamer, weil sie
-  Tap-Dances sind, oder weil sie auf schwachen Fingern liegen? Partitur prüft das dreifach
-  (Vergleich am gleichen Finger, Regression, Vergleich desselben Buchstabens vor und nach
-  dem Umstieg) und beziffert den Effekt.
+- **Import of the keybr export** (including large files with tens of thousands of sessions),
+  sorted, filtered and cached locally.
+- **Heatmap on the keyboard:** ms per character, error rate and hits per key.
+- **Trends** over time – overall WPM with layout changes, ms by key type, finger and selected
+  characters.
+- **Weakness ranking** by key, finger and row.
+- **Tap-dance effect vs. finger effect:** are tap-dance keys slower because they are tap
+  dances, or because they sit on weak fingers? Partitur checks this three ways (comparison on
+  the same finger, regression, comparison of the same letter before and after the switch) and
+  quantifies the effect.
 
-![Tippdaten](docs/screenshots/008-typingdata1.png)
+![Typing data](docs/screenshots/008-typingdata1.png)
 
-### Personalisierte Optimierung mit KI
+### Personalized optimization with AI
 
-Grundsatz: **Die KI schlägt vor, das Tool rechnet nach.**
+Principle: **The AI proposes, the tool verifies.**
 
-1. `partitur analyze` erzeugt ein Analyse-Bundle (`report.json` und eine kompakte
-   `summary.md`) aus Konfiguration, Findings, Kennzahlen und keybr-Daten.
-2. Der Slash-Command **`/optimize`** in Claude Code liest das Bundle und schreibt konkrete
-   Änderungsvorschläge als JSON (`schemas/proposal.schema.json`) – unter Beachtung der
-   gesperrten Constraints und freien Ressourcen.
-3. Partitur **simuliert** jeden Vorschlag auf einer Kopie der Konfiguration und zeigt
-   Vorher/Nachher: Tasten, Findings, Vollständigkeit und Kennzahlen-Delta. Ungültige
-   Vorschläge (Konflikte, gesperrte Positionen, Regelverstöße) werden markiert.
-4. Du entscheidest in der Oberfläche: annehmen oder ablehnen.
-5. **Export:** Angenommene Vorschläge schreibt Partitur als neue `.vil` mit hochgezählter
-   Version (Regeln wie im Cadence-`VERSIONING.md`: MAJOR/MINOR/PATCH, überschreibbar) und
-   erzeugt dazu einen Changelog-Eintrag für das Layout-Repo. Alle nicht betroffenen Felder
-   bleiben unverändert (inkl. `uid`, Settings und Feldreihenfolge); die neue Datei lädst du
-   in Vial über *File → Load saved layout*.
+1. `partitur analyze` produces an analysis bundle (`report.json` and a compact `summary.md`)
+   from the configuration, findings, metrics and keybr data.
+2. The slash command **`/optimize`** in Claude Code reads the bundle and writes concrete change
+   proposals as JSON (`schemas/proposal.schema.json`) – respecting the locked constraints and
+   free resources.
+3. Partitur **simulates** each proposal on a copy of the configuration and shows before/after:
+   keys, findings, completeness and metric deltas. Invalid proposals (conflicts, locked
+   positions, rule violations) are flagged.
+4. You decide in the UI: accept or reject.
+5. **Export:** Partitur writes accepted proposals as a new `.vil` with a bumped version (rules
+   as in Cadence's `VERSIONING.md`: MAJOR/MINOR/PATCH, can be overridden) and generates a
+   changelog entry for the layout repo. All unaffected fields stay unchanged (including `uid`,
+   settings and field order); you load the new file in Vial via *File → Load saved layout*.
 
-![Vorschläge mit Vorher/Nachher](docs/screenshots/009-suggestions.png)
+![Proposals with before/after](docs/screenshots/009-suggestions.png)
 
-> **Hinweis zu den KI-Funktionen:** Partitur selbst enthält kein Sprachmodell und keinen
-> API-Key; der Container hat keinen ausgehenden Netzwerkverkehr. Die Vorschläge erzeugt
-> **[Claude Code](https://claude.com/claude-code)**, das im Hintergrund auf dem Rechner
-> läuft. Dafür ist aktuell ein **Claude-Zugang** nötig (z. B. **Claude Pro**). Alle
-> Analysen, Simulationen und Visualisierungen funktionieren auch ohne Claude.
-> Eine Anbindung per API, z. B. über [openrouter.ai](https://openrouter.ai), ist in Planung.
+> **Note on the AI features:** Partitur itself contains no language model and no API key; the
+> container has no outbound network traffic. The proposals are generated by
+> **[Claude Code](https://claude.com/claude-code)** running in the background on your machine.
+> This currently requires **Claude access** (e.g. **Claude Pro**). All analyses, simulations
+> and visualizations also work without Claude.
+> An API integration, e.g. via [openrouter.ai](https://openrouter.ai), is planned.
 
 <details>
-<summary>Weitere Screenshots</summary>
+<summary>More screenshots</summary>
 
 | | |
 |---|---|
-| ![Kennzahlen](docs/screenshots/005-analysis-kpi.png) | ![Layer-Navigation](docs/screenshots/006-analysis-layer-navigation.png) |
-| Kennzahlen je Häufigkeitsprofil | Layer-Navigationsgraph |
-| ![Regeln](docs/screenshots/007-analysis-rules.png) | ![Datei](docs/screenshots/010-flles.png) |
-| Designregeln und Constraints | Ressourcen und QMK-Settings |
-| ![Tippdaten-Verläufe](docs/screenshots/008-typingdata2.png) | ![Tap-Dance-Analyse](docs/screenshots/008-typingdata3.png) |
-| Verläufe über die Zeit | Schwachstellen und Tap-Dance-Effekt |
+| ![Metrics](docs/screenshots/005-analysis-kpi.png) | ![Layer navigation](docs/screenshots/006-analysis-layer-navigation.png) |
+| Metrics per frequency profile | Layer navigation graph |
+| ![Rules](docs/screenshots/007-analysis-rules.png) | ![File](docs/screenshots/010-flles.png) |
+| Design rules and constraints | Resources and QMK settings |
+| ![Typing data trends](docs/screenshots/008-typingdata2.png) | ![Tap-dance analysis](docs/screenshots/008-typingdata3.png) |
+| Trends over time | Weaknesses and tap-dance effect |
 
 </details>
 
-## Schnellstart
+## Quick start
 
-Voraussetzung: Docker mit Compose.
+Requirement: Docker with Compose.
 
 ```bash
 git clone https://github.com/one7two99/partitur.git
 cd partitur
 
-# Eingaben ablegen: Vial-Export (.vil) und keybr-Datenexport (typing-data.json)
+# Put the inputs in place: Vial export (.vil) and keybr data export (typing-data.json)
 mkdir -p data/input
 cp ~/Downloads/Cadence-FerrisSweep_v1_12_3.vil data/input/
 cp ~/Downloads/typing-data.json data/input/
 
-docker compose up -d --build          # Oberfläche: http://127.0.0.1:8090
+docker compose up -d --build          # UI: http://127.0.0.1:8090
 docker compose run --rm partitur check
 docker compose run --rm partitur analyze
 ```
 
-Die Oberfläche ist nur lokal erreichbar (`127.0.0.1`). Alle Daten bleiben im Ordner
-`data/`, der nicht ins Repository gehört.
+The UI is only reachable locally (`127.0.0.1`). All data stays in the `data/` folder, which
+does not belong in the repository.
 
-### Optimieren mit Claude Code
+### Optimizing with Claude Code
 
-Im Projektordner Claude Code starten und den Slash-Command ausführen:
+Start Claude Code in the project folder and run the slash command:
 
 ```
 /optimize
-/optimize ° und ² bequemer erreichbar machen
+/optimize make ° and ² easier to reach
 ```
 
-Neue Vorschläge erscheinen automatisch im Tab **Vorschläge**. Nachrechnen geht auch auf
-der Kommandozeile: `docker compose run --rm partitur simulate P-001`.
+New proposals appear automatically in the **Proposals** tab. You can also verify them on the
+command line: `docker compose run --rm partitur simulate P-001`.
 
-### Kommandozeile
+### Command line
 
-| Befehl | Zweck |
+| Command | Purpose |
 |---|---|
-| `partitur check` | Konfiguration prüfen (Ressourcen, unbekannte Keycodes) |
-| `partitur render [--layer N]` | Layer als Text-Raster |
-| `partitur analyze [--mix 40/30/30]` | Analyse-Bundle schreiben (`data/analysis/`) |
-| `partitur typing` | keybr: Schwachstellen und Tap-Dance-Effekt |
-| `partitur keybr-stats --chars` | keybr-Kennzahlen pro Zeichen |
-| `partitur simulate P-001` | Vorschlag nachrechnen |
-| `partitur proposals` | Vorschläge und Status auflisten |
-| `partitur export [--bump minor] [--dry-run]` | angenommene Vorschläge als neue `.vil` + Changelog (`data/export/`) |
-| `partitur corpus-import` | eigene Texte/Shell-History als Häufigkeitsprofil (Opt-in, nur Zähler) |
+| `partitur check` | check the configuration (resources, unknown keycodes) |
+| `partitur render [--layer N]` | layers as a text grid |
+| `partitur analyze [--mix 40/30/30]` | write the analysis bundle (`data/analysis/`) |
+| `partitur typing` | keybr: weaknesses and tap-dance effect |
+| `partitur keybr-stats --chars` | keybr metrics per character |
+| `partitur simulate P-001` | verify a proposal |
+| `partitur proposals` | list proposals and their status |
+| `partitur export [--bump minor] [--dry-run]` | accepted proposals as a new `.vil` + changelog (`data/export/`) |
+| `partitur corpus-import` | own texts/shell history as a frequency profile (opt-in, counts only) |
 
-### Exportierte Datei mit Vial-Parser prüfen
+### Checking the exported file with the Vial parser
 
-Vor dem Laden in Vial lässt sich prüfen, ob Vial jeden Keycode versteht. Das Skript lädt
-dafür die Keycode-Module von [vial-gui](https://github.com/vial-kb/vial-gui) (GPL-2.0) in
-einer festen Version nach `data/cache/vial-gui/` und dekodiert damit die Datei:
+Before loading it in Vial, you can check whether Vial understands every keycode. For this the
+script downloads the keycode modules of [vial-gui](https://github.com/vial-kb/vial-gui)
+(GPL-2.0) at a fixed version into `data/cache/vial-gui/` and decodes the file with them:
 
 ```bash
-uv run --no-project --with simpleeval python scripts/vial_check.py data/export/<datei>.vil
+uv run --no-project --with simpleeval python scripts/vial_check.py data/export/<file>.vil
 ```
 
-## Datenschutz
+## Privacy
 
-- Alles läuft lokal; der Container läuft ohne Root-Rechte, mit schreibgeschütztem
-  Dateisystem und ohne ausgehende Verbindungen.
-- Eigene Texte und die Shell-History werden nur auf ausdrücklichen Aufruf verarbeitet;
-  gespeichert werden ausschließlich Zeichen- und Bigramm-Zähler, nie Rohzeilen.
+- Everything runs locally; the container runs without root privileges, with a read-only file
+  system and without outbound connections.
+- Your own texts and shell history are only processed when you explicitly run the import;
+  only character and bigram counts are stored, never raw lines.
 
-## Stand und Ausblick
+## Status and roadmap
 
-- [x] Fundament: Parser, Keycode-Decoder, physisches Modell, Host-Layouts, Oberfläche, Docker
-- [x] Analyse: Erzeugungsgraph, Vollständigkeit, Kosten, Findings, Constraints
-- [x] Tippdaten und KI: keybr-Auswertung, Tap-Dance-Analyse, `/optimize`, Simulation
-- [x] Export: angenommene Vorschläge als neue `.vil` mit Changelog
-- [ ] KI-Anbindung per API (z. B. openrouter.ai) als Alternative zu Claude Code
-- [ ] Weitere Keyboard-Profile (z. B. Corne)
+- [x] Foundation: parser, keycode decoder, physical model, host layouts, UI, Docker
+- [x] Analysis: generation graph, completeness, cost, findings, constraints
+- [x] Typing data and AI: keybr evaluation, tap-dance analysis, `/optimize`, simulation
+- [x] Export: accepted proposals as a new `.vil` with changelog
+- [ ] AI integration via API (e.g. openrouter.ai) as an alternative to Claude Code
+- [ ] More keyboard profiles (e.g. Corne)
 
-## Mehr
+## More
 
-- Entwicklung, Befehle und Konventionen: [`CLAUDE.md`](CLAUDE.md)
-- Eingabeformate: [`docs/input-formats.md`](docs/input-formats.md)
-- Entscheidungen und Annahmen: [`docs/decisions.md`](docs/decisions.md)
-- Datenquellen und Lizenzen: [`docs/data-sources.md`](docs/data-sources.md)
+- Development, commands and conventions: [`CLAUDE.md`](CLAUDE.md)
+- Input formats: [`docs/input-formats.md`](docs/input-formats.md)
+- Decisions and assumptions: [`docs/decisions.md`](docs/decisions.md)
+- Data sources and licenses: [`docs/data-sources.md`](docs/data-sources.md)
 - Logo: [`docs/logo/`](docs/logo/)
 
-## Lizenz
+## License
 
 [MIT](LICENSE)

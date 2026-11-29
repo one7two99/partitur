@@ -1,7 +1,7 @@
 {
 "id": "de",
-"name": "Deutsch (Wikipedia)",
-"note": "Wikipedia-Fließtext, typografische Anführungszeichen/Striche auf ASCII abgebildet, Zeilenumbruch = Enter",
+"name": "German (Wikipedia)",
+"note": "Wikipedia body text, typographic quotes/dashes mapped to ASCII, line break = Enter",
 "sources": {
 "wikipedia": "de",
 "license": "CC BY-SA 4.0",

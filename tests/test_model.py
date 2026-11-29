@@ -1,4 +1,4 @@
-"""Golden-File-Tests gegen Anhang A der Work-Order (Cadence v1.12.3)."""
+"""Golden-file tests against appendix A of the work order (Cadence v1.12.3)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def test_twelve_layers_used(model: LayoutModel) -> None:
     assert [i for i in range(16) if model.is_empty(i)] == [12, 13, 14, 15]
 
 
-def test_base_layer_anhang_a(model: LayoutModel) -> None:
+def test_base_layer_appendix_a(model: LayoutModel) -> None:
     def row(r: int) -> list[dict[str, str]]:
         return [labels(model.key(0, r, c)) for c in range(5)]
 
@@ -80,7 +80,7 @@ def test_thumbs(model: LayoutModel) -> None:
     assert labels(tab) == {"tap": "Tab", "hold": "L1"}
     assert labels(enter) == {"tap": "Enter", "hold": "L3"} and enter.kind == "layertap"
     assert labels(bksp) == {"tap": "Bksp", "hold": "L2"} and bksp.kind == "layertap"
-    # physische Lage: links außen Space, innen Tab; rechts innen Enter, außen Bksp
+    # physical position: left outer Space, inner Tab; right inner Enter, outer Bksp
     assert space.phys.column == "thumb_outer" and tab.phys.column == "thumb_inner"
     assert enter.phys.column == "thumb_inner" and bksp.phys.column == "thumb_outer"
     assert space.phys.x < tab.phys.x < enter.phys.x < bksp.phys.x
@@ -114,12 +114,12 @@ def test_l7_macros(model: LayoutModel) -> None:
 
 
 def test_transparent_origin(model: LayoutModel) -> None:
-    kv = model.key(3, 7, 0)  # L3 Enter-Position ist KC_TRNS
+    kv = model.key(3, 7, 0)  # L3 Enter position is KC_TRNS
     assert kv.kind == "transparent" and kv.transparent_origin is not None
     assert kv.transparent_origin.raw == "LT3(KC_ENTER)"
 
 
-def test_resources_anhang_a(model: LayoutModel) -> None:
+def test_resources_appendix_a(model: LayoutModel) -> None:
     r = model.resources()
     assert r["tap_dance"]["free"] == [4, 5, 16, 17, 18, 19, 51, 59, 60, 61, 62, 63]
     assert r["macro"]["free"] == list(range(20, 32))

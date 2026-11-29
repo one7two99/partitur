@@ -1,4 +1,4 @@
-"""Erzeugungsgraph: Wege, Kosten, Unmöglichkeiten, unerreichbare Layer."""
+"""Generation graph: ways, costs, impossibilities, unreachable layers."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def test_layer_access(graph: Graph) -> None:
     assert "Space Tap-Hold" in labels[5]
     assert set(labels[6]) == {"F", "U"}
     assert set(labels[11]) == {"Q", "'"}
-    assert 10 not in graph.access  # L10 hat keinen Zugang
+    assert 10 not in graph.access  # L10 has no access
 
 
 def test_plain_letter_and_shift(graph: Graph) -> None:
@@ -37,7 +37,7 @@ def test_plain_letter_and_shift(graph: Graph) -> None:
     assert a is not None and a.held_count == 0 and a.final.layer == 0
     big = graph.char("A")
     assert big is not None and [m.logical for m in big.mods] == ["shift"]
-    # Shift kommt von der Gegenhand (N), weil A links liegt
+    # Shift comes from the opposite hand (N) because A is on the left
     assert big.mods[0].label == "N"
 
 
@@ -47,17 +47,17 @@ def test_umlauts_and_altgr(graph: Graph) -> None:
         assert w is not None and w.final.layer == 1, c
     para = graph.char("§")
     assert para is not None
-    assert {m.logical for m in para.mods} == {"shift"}  # L1-ß (RALT+S) + Shift
+    assert {m.logical for m in para.mods} == {"shift"}  # L1 ß (RALT+S) + Shift
     mu = graph.char("µ")
     assert mu is not None and {m.logical for m in mu.mods} == {"altgr"}
 
 
 def test_dead_key_and_compose(graph: Graph) -> None:
     tilde = graph.char("~")
-    assert tilde is not None and "tottaste" in tilde.flags
+    assert tilde is not None and "dead_key" in tilde.flags
     acute = graph.char("é")
     assert acute is not None and acute.kind == "compose"
-    assert graph.char("´") is not None  # Tottaste ' zweimal
+    assert graph.char("´") is not None  # dead key ' twice
 
 
 def test_no_way_uses_held_key_or_finger(graph: Graph) -> None:
@@ -83,9 +83,9 @@ def test_same_key_impossible_f8(graph: Graph) -> None:
 def test_shortcuts_respect_hrm(graph: Graph) -> None:
     cc = graph.best(shortcut_target(["ctrl"], "KC_C"))
     assert cc is not None
-    assert cc.mods[0].label == "E"  # S (links, Mittelfinger) kollidiert mit C
+    assert cc.mods[0].label == "E"  # S (left, middle finger) collides with C
     alt_tab = graph.best(shortcut_target(["alt"], "KC_TAB"))
-    assert alt_tab is not None and alt_tab.mods[0].label == "R"  # RAlt ist AltGr
+    assert alt_tab is not None and alt_tab.mods[0].label == "R"  # RAlt is AltGr
 
 
 def test_unreachable_layer_detected_and_fixable() -> None:

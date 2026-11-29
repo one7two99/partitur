@@ -1,9 +1,9 @@
-"""Keycode-Decoder für Vial/QMK.
+"""Keycode decoder for Vial/QMK.
 
-Versteht Legacy-Namen (``KC_BSPACE``, ``KC_SCOLON`` …), aktuelle QMK-Namen und
-Kurzformen (``KC_BSPC``), Vial-Syntax (``LT3(KC_ENTER)``, ``M7``) sowie alle
-gängigen Wrapper. Ergebnis ist ein kleiner, unveränderlicher Syntaxbaum
-(:class:`Action`). Unbekanntes wird als :class:`Unknown` zurückgegeben, nie verschluckt.
+Understands legacy names (``KC_BSPACE``, ``KC_SCOLON`` …), current QMK names and
+short forms (``KC_BSPC``), Vial syntax (``LT3(KC_ENTER)``, ``M7``) and all common
+wrappers. The result is a small, immutable syntax tree (:class:`Action`).
+Anything unknown is returned as :class:`Unknown`, never swallowed.
 """
 
 from __future__ import annotations
@@ -13,18 +13,18 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 # ---------------------------------------------------------------------------
-# Basis-Keycodes (HID-Usage-Page 0x07 + QMK-Erweiterungen bis 0xFF)
+# Basic keycodes (HID usage page 0x07 + QMK extensions up to 0xFF)
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class BasicDef:
-    name: str  # kanonischer, aktueller QMK-Name
+    name: str  # canonical, current QMK name
     code: int
     category: str  # letter, digit, symbol, whitespace, edit, nav, function, lock, modifier,
     # keypad, media, system, mouse, hid_edit, intl, misc
-    label: str  # kurze Anzeige
-    xkb: str | None = None  # xkb-Tastenname für die Host-Auflösung (nur druckbare Tasten)
+    label: str  # short display label
+    xkb: str | None = None  # xkb key name for host resolution (printable keys only)
     aliases: tuple[str, ...] = ()
 
 
@@ -210,7 +210,7 @@ def _build_basic() -> list[BasicDef]:
         B("KC_ASSISTANT", 0xC0, "media", "Assist", None, ("KC_ASST",)),
         B("KC_MISSION_CONTROL", 0xC1, "media", "MCtl", None, ("KC_MCTL",)),
         B("KC_LAUNCHPAD", 0xC2, "media", "LPad", None, ("KC_LPAD",)),
-        # Maus (aktuelle QMK-Namen MS_*, ältere KC_MS_* / KC_BTN* / KC_WH_*)
+        # Mouse (current QMK names MS_*, older KC_MS_* / KC_BTN* / KC_WH_*)
         B("MS_UP", 0xCD, "mouse", "Ms↑", None, ("KC_MS_UP", "KC_MS_U")),
         B("MS_DOWN", 0xCE, "mouse", "Ms↓", None, ("KC_MS_DOWN", "KC_MS_D")),
         B("MS_LEFT", 0xCF, "mouse", "Ms←", None, ("KC_MS_LEFT", "KC_MS_L")),
@@ -256,7 +256,7 @@ for _b in BASIC:
     for _n in (_b.name, *_b.aliases):
         BASIC_BY_NAME[_n] = _b
 
-# Modifier-Tasten-Keycode -> Mod-Kürzel
+# modifier key keycode -> mod abbreviation
 MOD_KEY: dict[str, str] = {
     "KC_LEFT_CTRL": "LCTL",
     "KC_LEFT_SHIFT": "LSFT",
@@ -269,7 +269,7 @@ MOD_KEY: dict[str, str] = {
 }
 MOD_ORDER = ("LCTL", "LSFT", "LALT", "LGUI", "RCTL", "RSFT", "RALT", "RGUI")
 
-# Wrapper-Funktionen, die Modifier zu einem Keycode hinzufügen: NAME(kc)
+# Wrapper functions that add modifiers to a keycode: NAME(kc)
 MOD_WRAPPERS: dict[str, frozenset[str]] = {
     k: frozenset(v)
     for k, v in {
@@ -318,7 +318,7 @@ MOD_WRAPPERS: dict[str, frozenset[str]] = {
         "ALL": ["LCTL", "LSFT", "LALT", "LGUI"],
     }.items()
 }
-# Mod-Tap-Kurzformen: NAME_T(kc)
+# Mod-tap short forms: NAME_T(kc)
 MOD_TAP_WRAPPERS: dict[str, frozenset[str]] = {f"{k}_T": v for k, v in MOD_WRAPPERS.items()}
 MOD_TAP_WRAPPERS.update(
     {
@@ -344,7 +344,7 @@ MOD_BITS: dict[str, frozenset[str]] = {
     "MOD_HYPR": frozenset({"LCTL", "LSFT", "LALT", "LGUI"}),
 }
 
-# Geshiftete Aliase wie KC_TILD = LSFT(KC_GRAVE)
+# Shifted aliases such as KC_TILD = LSFT(KC_GRAVE)
 SHIFTED_ALIASES: dict[str, str] = {
     "KC_TILD": "KC_GRAVE",
     "KC_TILDE": "KC_GRAVE",
@@ -389,8 +389,8 @@ SHIFTED_ALIASES: dict[str, str] = {
     "KC_QUESTION": "KC_SLASH",
 }
 
-# Firmware-/Sonderfunktionen ohne Argument
-SPECIAL: dict[str, tuple[str, str, str]] = {}  # name -> (kanonisch, Kategorie, Label)
+# Firmware/special functions without arguments
+SPECIAL: dict[str, tuple[str, str, str]] = {}  # name -> (canonical, category, label)
 
 
 def _special(canon: str, category: str, label: str, *aliases: str) -> None:
@@ -432,7 +432,7 @@ _special("QK_ONE_SHOT_ON", "feature", "OSOn", "OS_ON")
 _special("QK_ONE_SHOT_OFF", "feature", "OSOff", "OS_OFF")
 _special("QK_SWAP_HANDS_TOGGLE", "feature", "SHTog", "SH_TOGG")
 
-# Präfixe von QMK-Funktionsfamilien, die erkannt, aber nicht im Detail modelliert werden
+# Prefixes of QMK feature families that are recognized but not modelled in detail
 KNOWN_FAMILIES: dict[str, str] = {
     "RGB_": "lighting",
     "UG_": "lighting",
@@ -462,7 +462,7 @@ KNOWN_FAMILIES: dict[str, str] = {
 }
 
 # ---------------------------------------------------------------------------
-# Syntaxbaum
+# Syntax tree
 # ---------------------------------------------------------------------------
 
 
@@ -473,12 +473,12 @@ class Action:
 
 @dataclass(frozen=True)
 class NoKey(Action):
-    """KC_NO – Taste ohne Funktion."""
+    """KC_NO – key without function."""
 
 
 @dataclass(frozen=True)
 class Transparent(Action):
-    """KC_TRNS – fällt auf den darunterliegenden Layer durch."""
+    """KC_TRNS – falls through to the layer below."""
 
 
 @dataclass(frozen=True)
@@ -488,7 +488,7 @@ class Basic(Action):
 
 @dataclass(frozen=True)
 class Modded(Action):
-    """Keycode mit fest gedrückten Modifiern, z. B. LSFT(KC_1)."""
+    """Keycode with fixed modifiers, e.g. LSFT(KC_1)."""
 
     mods: frozenset[str]
     inner: Action
@@ -520,7 +520,7 @@ class LayerOp(Action):
 
 @dataclass(frozen=True)
 class LayerMod(Action):
-    """LM(layer, mods) – Layer plus Modifier halten."""
+    """LM(layer, mods) – hold layer plus modifiers."""
 
     layer: int
     mods: frozenset[str]
@@ -563,7 +563,7 @@ _RE_MACRO_CALL = re.compile(r"^MACRO\((\d+)\)$")
 
 
 def _split_args(s: str) -> list[str]:
-    """Trennt Argumente an Kommas der obersten Klammerebene."""
+    """Splits arguments at commas on the top bracket level."""
     out: list[str] = []
     cur: list[str] = []
     depth = 0
@@ -600,14 +600,14 @@ def _parse_int(s: str) -> int | None:
 
 
 def _decode_numeric(raw: str, value: int) -> Action:
-    """Dekodiert numerische Keycodes (Vial schreibt Unbekanntes als 0x…)."""
+    """Decodes numeric keycodes (Vial writes unknown ones as 0x…)."""
     if value == 0:
         return NoKey(raw)
     if value == 1:
         return Transparent(raw)
     if value <= 0xFF:
         b = BASIC_BY_CODE.get(value)
-        return Basic(raw, b) if b else Unknown(raw, f"Basis-Code 0x{value:02X} unbekannt")
+        return Basic(raw, b) if b else Unknown(raw, f"basic code 0x{value:02X} unknown")
     if value <= 0x1FFF:
         bits = (value >> 8) & 0x1F
         right = bool(bits & 0x10)
@@ -617,12 +617,12 @@ def _decode_numeric(raw: str, value: int) -> Action:
         )
         inner = _decode_numeric(raw, value & 0xFF)
         return Modded(raw, mods, inner)
-    return Unknown(raw, f"numerischer Keycode 0x{value:04X} wird nicht dekodiert")
+    return Unknown(raw, f"numeric keycode 0x{value:04X} is not decoded")
 
 
 @lru_cache(maxsize=4096)
 def parse(raw: str | int) -> Action | None:
-    """Parst einen Vial-Keycode. ``-1`` (keine Taste an dieser Matrixposition) -> None."""
+    """Parses a Vial keycode. ``-1`` (no key at this matrix position) -> None."""
     if isinstance(raw, int):
         if raw == -1:
             return None
@@ -654,7 +654,7 @@ def parse(raw: str | int) -> Action | None:
         mods = _parse_mods(m.group(2))
         if mods is not None:
             return LayerMod(raw, int(m.group(1)), mods)
-        return Unknown(raw, f"Modifier in {s} nicht lesbar")
+        return Unknown(raw, f"modifiers in {s} not readable")
 
     m = _RE_CALL.match(s)
     if m:
@@ -679,7 +679,7 @@ def parse(raw: str | int) -> Action | None:
                 return OneShotMod(raw, mods)
         if fn in MOD_WRAPPERS and len(args) == 1:
             inner = parse(args[0]) or NoKey(args[0])
-            if isinstance(inner, Modded):  # verschachtelt: LCTL(LSFT(KC_A))
+            if isinstance(inner, Modded):  # nested: LCTL(LSFT(KC_A))
                 return Modded(raw, MOD_WRAPPERS[fn] | inner.mods, inner.inner)
             return Modded(raw, MOD_WRAPPERS[fn], inner)
         if fn in MOD_TAP_WRAPPERS and len(args) == 1:
@@ -690,11 +690,11 @@ def parse(raw: str | int) -> Action | None:
     for prefix, cat in KNOWN_FAMILIES.items():
         if s.startswith(prefix):
             return Special(raw, s, cat, s.split("_", 1)[-1][:8])
-    return Unknown(raw, "Keycode nicht erkannt")
+    return Unknown(raw, "keycode not recognized")
 
 
 def iter_unknown(action: Action | None) -> list[Unknown]:
-    """Alle Unknown-Knoten in einem Syntaxbaum."""
+    """All Unknown nodes in a syntax tree."""
     if action is None:
         return []
     if isinstance(action, Unknown):
@@ -721,7 +721,7 @@ MOD_LABEL = {
 
 
 def mods_label(mods: frozenset[str], *, side: bool = False) -> str:
-    """Modifier in fester Reihenfolge, z. B. 'Ctl+Sft'."""
+    """Modifiers in a fixed order, e.g. 'Ctl+Sft'."""
     order = ("LCTL", "RCTL", "LSFT", "RSFT", "LALT", "RALT", "LGUI", "RGUI")
     out: list[str] = []
     for m in order:

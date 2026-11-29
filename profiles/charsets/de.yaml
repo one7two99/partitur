@@ -1,13 +1,13 @@
-# Referenz: alle druckbaren Zeichen einer deutschen Tastatur (QWERTZ, T1),
-# Basis- und Shift-Ebene plus die auf den Tasten aufgedruckten AltGr-Zeichen.
+# Reference: all printable characters of a German keyboard (QWERTZ, T1),
+# base and Shift level plus the AltGr characters printed on the keys.
 id: de
-name: Deutsch (QWERTZ-Tastatur)
+name: German (QWERTZ keyboard)
 groups:
-  Kleinbuchstaben: "abcdefghijklmnopqrstuvwxyz"
-  Großbuchstaben: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-  Ziffern: "0123456789"
-  Umlaute: "äöüÄÖÜß"
-  Sonderzeichen: "€§°²³µ"
-  Akzente: "^´`"
+  Lowercase: "abcdefghijklmnopqrstuvwxyz"
+  Uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  Digits: "0123456789"
+  Umlauts: "äöüÄÖÜß"
+  Special characters: "€§°²³µ"
+  Accents: "^´`"
   AltGr: "@~\\|{}[]<>"
-  Satzzeichen: " !\"$%&/()=?+*#'-_.:,;"
+  Punctuation: " !\"$%&/()=?+*#'-_.:,;"

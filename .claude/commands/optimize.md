@@ -1,78 +1,78 @@
 ---
-description: Optimierungsvorschläge für das Cadence-Layout erzeugen und vom Tool nachrechnen lassen
-argument-hint: "[Fokus, z. B. 'L10 erreichbar machen' oder 'Latenz']"
+description: Generate optimization proposals for the Cadence layout and have the tool verify them
+argument-hint: "[focus, e.g. 'make L10 reachable' or 'latency']"
 ---
 
-# /optimize – Vorschläge für Cadence
+# /optimize – proposals for Cadence
 
-Grundsatz: **Du schlägst vor, das Tool rechnet nach.** Du änderst nie die `.vil` selbst,
-sondern schreibst Vorschläge als JSON nach `data/proposals/`. Nur Vorschläge, die
-`partitur simulate` als gültig bestätigt, gibst du weiter.
+Principle: **You propose, the tool verifies.** You never edit the `.vil` yourself; you write
+proposals as JSON to `data/proposals/`. Only pass on proposals that `partitur simulate`
+confirms as valid.
 
-Fokus des Nutzers (optional): $ARGUMENTS
+User focus (optional): $ARGUMENTS
 
-## 1. Aktuellen Stand erzeugen und lesen
+## 1. Generate and read the current state
 
-1. `uv run partitur analyze` ausführen (bzw. `docker compose run --rm partitur analyze`).
-2. `data/analysis/summary.md` vollständig lesen: Layer-Raster, Tap-Dances, Macros,
-   Findings, Vollständigkeit, Kennzahlen, Tippdaten, freie Ressourcen, bisherige Vorschläge.
-3. Für Details gezielt in `data/analysis/report.json` nachsehen (nicht komplett laden):
+1. Run `uv run partitur analyze` (or `docker compose run --rm partitur analyze`).
+2. Read `data/analysis/summary.md` in full: layer grids, tap dances, macros, findings,
+   completeness, metrics, typing data, free resources, previous proposals.
+3. For details, look things up selectively in `data/analysis/report.json` (do not load it whole):
    `findings[].evidence`, `completeness.<de|en|functions|shortcuts>.items[].best/alternatives`,
-   `access`, `tippdaten.td_effekt`.
-4. `config/constraints.yaml` lesen.
+   `access`, `typing.td_effect`.
+4. Read `config/constraints.yaml`.
 
-## 2. Regeln für Vorschläge
+## 2. Rules for proposals
 
-- **Gesperrte Constraints (`locked: true`) nie ändern oder verletzen** – weder die
-  Positionen noch die dort referenzierten Tap-Dances. Regeln (`kind: rule`) gelten für
-  alle Layer: keine Holds/Layer auf der inneren Spalte, NEIO = Pfeile auf L4/L5/L8,
-  beidseitige Trigger für L6–L9/L11. Das Ziel `complete-de-en` darf sich nicht verschlechtern.
-- Ungesperrte Constraints sind bewusste Entscheidungen. Änderungen daran nur mit klarer
-  Begründung und im Feld `risk` benennen.
-- Freie Ressourcen mitdenken: Combos (alle 32 frei), freie Tap-Dances und Macros, leere
-  Layer, `KC_NO`-Positionen auf gut erreichbaren Plätzen.
-- Combos referenzieren **Keycodes, wie sie auf L0 belegt sind** (z. B. `TD(2)` für S,
-  `KC_C` für C), nicht Buchstaben. Ungenutzte Slots = `KC_NO`.
-- Keycodes in der Schreibweise der `.vil`: `KC_…`, `TD(n)`, `LT3(KC_ENTER)`, `MO(n)`,
-  `LSFT(KC_8)`, `RALT(KC_Q)`, `M7`. Unter `us(intl)` sind `' " \` ~ ^` Tottasten.
-- `from` in `changes` muss exakt dem aktuellen Keycode entsprechen.
-- Ein Vorschlag = eine zusammenhängende Idee. Lieber mehrere kleine als einen großen.
-- Für Tippdaten gilt: Fehlende Daten heißen „keine Daten“, nicht „schlecht“.
+- **Never change or violate locked constraints (`locked: true`)** – neither the positions
+  nor the tap dances referenced there. Rules (`kind: rule`) apply to all layers: no
+  holds/layers on the inner column, NEIO = arrows on L4/L5/L8, bilateral triggers for
+  L6–L9/L11. The goal `complete-de-en` must not get worse.
+- Unlocked constraints are deliberate decisions. Change them only with a clear rationale and
+  name the change in the `risk` field.
+- Take free resources into account: combos (all 32 free), free tap dances and macros, empty
+  layers, `KC_NO` positions in easily reachable spots.
+- Combos reference **keycodes as they are assigned on L0** (e.g. `TD(2)` for S, `KC_C` for C),
+  not letters. Unused slots = `KC_NO`.
+- Keycodes in `.vil` notation: `KC_…`, `TD(n)`, `LT3(KC_ENTER)`, `MO(n)`, `LSFT(KC_8)`,
+  `RALT(KC_Q)`, `M7`. Under `us(intl)`, `' " \` ~ ^` are dead keys.
+- `from` in `changes` must match the current keycode exactly.
+- One proposal = one coherent idea. Prefer several small ones over one big one.
+- For typing data: missing data means "no data", not "bad".
 
-## 3. Vorschlag schreiben
+## 3. Write the proposal
 
-Schema: `schemas/proposal.schema.json`. Nächste freie ID: höchste vorhandene
-`data/proposals/P-*.json` + 1. Datei: `data/proposals/P-<nnn>.json`.
+Schema: `schemas/proposal.schema.json`. Next free ID: highest existing
+`data/proposals/P-*.json` + 1. File: `data/proposals/P-<nnn>.json`.
 
 ```json
 {
   "id": "P-001",
-  "title": "Kurz und konkret",
+  "title": "Short and specific",
   "category": "reachability | completeness | ergonomics | conflict | latency",
-  "rationale": "Welche Findings/Kennzahlen, warum diese Lösung",
+  "rationale": "Which findings/metrics, why this solution",
   "addresses": ["finding-id"],
   "changes": [{"layer": 0, "row": 2, "col": 2, "from": "KC_C", "to": "TD(16)"}],
   "tap_dance_changes": [{"index": 16, "value": ["KC_C", "MO(10)", "KC_NO", "KC_NO", 200]}],
   "macro_changes": [{"index": 20, "value": [["text", "…"]]}],
   "combo_changes": [{"index": 0, "value": ["KC_C", "KC_D", "KC_NO", "KC_NO", "MO(10)"]}],
-  "expected_effect": "Was sich messbar ändern soll",
-  "risk": "Was schlechter werden könnte",
+  "expected_effect": "What should change measurably",
+  "risk": "What could get worse",
   "author": "Claude Code",
   "created": "YYYY-MM-DD"
 }
 ```
 
-## 4. Nachrechnen lassen
+## 4. Have it verified
 
-Für jeden Vorschlag `uv run partitur simulate P-<nnn>` ausführen.
+Run `uv run partitur simulate P-<nnn>` for each proposal.
 
-- `gültig: NEIN` → Probleme/Constraint-Verstöße beheben oder Vorschlag verwerfen.
-- Prüfen, ob die erwarteten Findings entfallen und keine neuen Fehler/Warnungen entstehen.
-- Kennzahlen-Delta (Kosten/Zeichen, SFB, Layer-Wechsel) ehrlich bewerten. Verschlechterungen
-  in `risk` nennen oder den Vorschlag anpassen.
+- `valid: NO` → fix the problems/constraint violations or discard the proposal.
+- Check that the expected findings are removed and no new errors/warnings appear.
+- Assess the metric deltas (cost/char, SFB, layer switches) honestly. Name regressions in
+  `risk` or adjust the proposal.
 
-## 5. Ergebnis
+## 5. Result
 
-Kurz berichten: welche Vorschläge, jeweils simuliertes Delta (Findings vorher → nachher,
-Kosten/Zeichen), Risiken. Die UI (Tab „Vorschläge“) zeigt sie automatisch; dort entscheidet
-der Nutzer über annehmen/ablehnen. Den Status nie selbst setzen.
+Report briefly: which proposals, the simulated delta for each (findings before → after,
+cost/char), risks. The UI ("Proposals" tab) shows them automatically; there the user decides
+whether to accept or reject. Never set the status yourself.

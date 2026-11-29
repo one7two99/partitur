@@ -41,11 +41,11 @@
 
   const TYPE_LABEL: Record<string, string> = {
     normal: "normal",
-    td_hrm: "Tap-Dance (HRM)",
-    td_layer: "Tap-Dance (Layer)",
-    td: "Tap-Dance",
-    lt: "Layer-Tap",
-    layer_key: "auf Layer",
+    td_hrm: "Tap dance (HRM)",
+    td_layer: "Tap dance (layer)",
+    td: "Tap dance",
+    lt: "Layer-tap",
+    layer_key: "on layer",
   };
   const TYPE_COLOR: Record<string, string> = {
     normal: "#2e8b57",
@@ -57,7 +57,7 @@
   };
   const CHAR_COLORS = ["#e11d48", "#0891b2", "#65a30d", "#9333ea", "#ea580c", "#0d9488"];
 
-  // Heatmap für L0 (Ziffern liegen auf L3 und werden nur in der Tabelle gezeigt)
+  // Heatmap for L0 (digits live on L3 and are only shown in the table)
   const heat = $derived.by(() => {
     if (!data) return {};
     const keys = data.heatmap.keys.filter((k) => k.layer === 0);
@@ -70,7 +70,7 @@
     for (const k of keys) {
       const v = val(k);
       let t = hi > lo ? (v - lo) / (hi - lo) : 0;
-      if (metric === "hits") t = 1 - t; // viele Treffer = gut belegt
+      if (metric === "hits") t = 1 - t; // many hits = well covered
       const text =
         metric === "ms"
           ? `${Math.round(v)}ms`
@@ -102,9 +102,9 @@
     return {
       x: o.map((r) => bucketDate(r.bucket)),
       series: [
-        { label: "WPM (alle Layouts)", values: o.map((r) => r.wpm), color: "#b5832a" },
+        { label: "WPM (all layouts)", values: o.map((r) => r.wpm), color: "#b5832a" },
         {
-          label: "Genauigkeit %",
+          label: "Accuracy %",
           values: o.map((r) => (r.accuracy !== null ? 100 * r.accuracy - 40 : null)),
           color: "#6b7280",
           dash: true,
@@ -127,7 +127,7 @@
         return { label: TYPE_LABEL[t] ?? t, values: v, color: TYPE_COLOR[t] ?? "#888" };
       });
     const charSeries = Object.entries(f.chars).map(([c, v], i) => ({
-      label: `„${c === " " ? "Space" : c}“`,
+      label: `"${c === " " ? "Space" : c}"`,
       values: v,
       color: CHAR_COLORS[i % CHAR_COLORS.length],
       dash: true,
@@ -162,14 +162,14 @@
   });
 
   const coefLabel: Record<string, string> = {
-    basis: "Basis (Zeigefinger, Home-Row, normale Taste)",
-    finger_pinky: "+ kleiner Finger",
-    finger_ring: "+ Ringfinger",
-    finger_middle: "+ Mittelfinger",
-    reihe_top: "+ obere Reihe",
-    reihe_bottom: "+ untere Reihe",
-    td_hrm: "+ Tap-Dance (HRM)",
-    td_layer: "+ Tap-Dance (Layer)",
+    intercept: "Baseline (index finger, home row, plain key)",
+    finger_pinky: "+ pinky",
+    finger_ring: "+ ring finger",
+    finger_middle: "+ middle finger",
+    row_top: "+ top row",
+    row_bottom: "+ bottom row",
+    td_hrm: "+ tap dance (HRM)",
+    td_layer: "+ tap dance (layer)",
   };
   const show = (c: string) => (c === " " ? "Space" : c);
 </script>
@@ -179,19 +179,19 @@
     <label>
       Layout
       <select bind:value={filterLayout}>
-        <option value="all">alle</option>
+        <option value="all">all</option>
         {#each keybr?.layouts ?? [] as l (l.layout)}
           <option value={l.layout}>{l.layout} ({l.sessions})</option>
         {/each}
       </select>
     </label>
     <label>
-      Zeitraum
+      Period
       <select bind:value={last}>
-        <option value={100}>letzte 100 Sessions</option>
-        <option value={500}>letzte 500</option>
-        <option value={1000}>letzte 1000</option>
-        <option value={null}>alle</option>
+        <option value={100}>last 100 sessions</option>
+        <option value={500}>last 500</option>
+        <option value={1000}>last 1000</option>
+        <option value={null}>all</option>
       </select>
     </label>
     <span class="tt">
@@ -201,124 +201,119 @@
           {t}</label
         >
       {/each}
-      <span class="muted small">(keins = alle)</span>
+      <span class="muted small">(none = all)</span>
     </span>
-    {#if loading}<span class="muted small">lade …</span>{/if}
+    {#if loading}<span class="muted small">loading …</span>{/if}
   </div>
 
   {#if error}
     <div class="error-box">{error}</div>
   {:else if !data}
-    <p class="muted">Lade Tippdaten …</p>
+    <p class="muted">Loading typing data …</p>
   {:else}
     <div class="two">
       <div class="card">
         <div class="head">
-          <h3>Heatmap Basis-Layer</h3>
+          <h3>Heatmap base layer</h3>
           <div class="seg">
-            <button class:active={metric === "ms"} onclick={() => (metric = "ms")}
-              >ms/Zeichen</button
-            >
+            <button class:active={metric === "ms"} onclick={() => (metric = "ms")}>ms/char</button>
             <button class:active={metric === "error_rate"} onclick={() => (metric = "error_rate")}
-              >Fehlerrate</button
+              >Error rate</button
             >
-            <button class:active={metric === "hits"} onclick={() => (metric = "hits")}
-              >Treffer</button
-            >
+            <button class:active={metric === "hits"} onclick={() => (metric = "hits")}>Hits</button>
           </div>
         </div>
         <Keyboard layer={layout.layers[0]} phys={layout.keyboard.keys} compact {heat} />
         <p class="muted small">
-          grün = gut, rot = schlecht (relativ). Keine Daten für Sonderzeichen, Umlaute und
-          Symbol-Layer – leere Tasten heißen „keine Daten“, nicht „schlecht“.
+          green = good, red = bad (relative). No data for special characters, umlauts and the symbol
+          layer – empty keys mean "no data", not "bad".
         </p>
       </div>
 
       <div class="card">
-        <h3>Tap-Dance-Effekt vs. Finger-Effekt</h3>
-        <ul class="fazit">
-          {#each data.td_effekt.fazit as f, i (i)}<li>{f}</li>{/each}
+        <h3>Tap-dance effect vs. finger effect</h3>
+        <ul class="conclusion">
+          {#each data.td_effect.conclusion as f, i (i)}<li>{f}</li>{/each}
         </ul>
-        {#if data.td_effekt.regression}
-          {@const r = data.td_effekt.regression}
+        {#if data.td_effect.regression}
+          {@const r = data.td_effect.regression}
           <table>
-            <thead
-              ><tr><th>Regression (gewichtet mit Treffern)</th><th class="num">ms</th></tr></thead
-            >
+            <thead><tr><th>Regression (weighted by hits)</th><th class="num">ms</th></tr></thead>
             <tbody>
-              {#each Object.entries(r.koeffizienten_ms) as [k, v] (k)}
+              {#each Object.entries(r.coefficients_ms) as [k, v] (k)}
                 <tr class:hl={k.startsWith("td_")}>
                   <td>{coefLabel[k] ?? k}</td><td class="num"
-                    >{v > 0 && k !== "basis" ? "+" : ""}{v}</td
+                    >{v > 0 && k !== "intercept" ? "+" : ""}{v}</td
                   >
                 </tr>
               {/each}
             </tbody>
           </table>
-          <p class="muted small">{r.n} Buchstaben, R² = {r.r2}</p>
+          <p class="muted small">{r.n} letters, R² = {r.r2}</p>
         {/if}
-        {#if data.td_effekt.aeren_vergleich}
-          <h4>Gleicher Buchstabe: jetzt vs. Wide-Ära (ohne Tap-Dance)</h4>
+        {#if data.td_effect.era_comparison}
+          <h4>Same letter: now vs. Wide era (without tap dance)</h4>
           <div class="bars">
-            {#each Object.entries(data.td_effekt.aeren_vergleich.pro_art) as [t, v] (t)}
+            {#each Object.entries(data.td_effect.era_comparison.per_type) as [t, v] (t)}
               <div class="bar-row">
                 <span class="bl">{TYPE_LABEL[t] ?? t}</span>
                 <span
                   class="bar"
-                  style="width: {Math.min(100, v.faktor * 70)}%; background: {TYPE_COLOR[t]}"
+                  style="width: {Math.min(100, v.factor * 70)}%; background: {TYPE_COLOR[t]}"
                 ></span>
-                <span class="num">×{v.faktor.toFixed(2)}</span>
-                <span class="muted small">{v.zeichen}</span>
+                <span class="num">×{v.factor.toFixed(2)}</span>
+                <span class="muted small">{v.chars}</span>
               </div>
             {/each}
           </div>
-          <p class="muted small">× &lt; 1 = schneller geworden</p>
+          <p class="muted small">× &lt; 1 = got faster</p>
         {/if}
       </div>
     </div>
 
     <div class="card">
-      <h3>Verlauf</h3>
+      <h3>Trends</h3>
       <div class="filters small">
         <label>
-          Auflösung
+          Resolution
           <select bind:value={bucket}>
-            <option value="day">Tag</option>
-            <option value="week">Woche</option>
-            <option value="month">Monat</option>
+            <option value="day">Day</option>
+            <option value="week">Week</option>
+            <option value="month">Month</option>
           </select>
         </label>
         <label>
-          Zeichen vergleichen <input class="chars" bind:value={chars} placeholder="z. B. au" />
+          Compare characters <input class="chars" bind:value={chars} placeholder="e.g. au" />
         </label>
       </div>
       {#if overallChart}
-        <h4>Gesamt-WPM über alle Layouts, mit Layoutwechseln</h4>
+        <h4>Overall WPM across all layouts, with layout switches</h4>
         <Chart {...overallChart} yLabel="WPM" height={220} />
-        <p class="muted small">gestrichelt: Genauigkeit in % minus 40 (zur gemeinsamen Achse)</p>
+        <p class="muted small">dashed: accuracy in % minus 40 (to share the axis)</p>
       {/if}
       {#if typeChart}
-        <h4>⌀ ms nach Tastenart (gefiltertes Layout) und ausgewählte Zeichen</h4>
+        <h4>⌀ ms by key type (filtered layout) and selected characters</h4>
         <Chart {...typeChart} yLabel="ms" height={240} />
       {/if}
       {#if fingerChart}
-        <h4>⌀ ms nach Finger</h4>
+        <h4>⌀ ms by finger</h4>
         <Chart {...fingerChart} yLabel="ms" height={240} />
       {/if}
     </div>
 
     <div class="three">
       <div class="card">
-        <h3>Schwachstellen nach Taste</h3>
+        <h3>Weaknesses by key</h3>
         <table>
           <thead
             ><tr
-              ><th></th><th class="num">ms</th><th class="num">Fehler</th><th>Art</th><th>Finger</th
+              ><th></th><th class="num">ms</th><th class="num">Errors</th><th>Type</th><th
+                >Finger</th
               ></tr
             ></thead
           >
           <tbody>
-            {#each data.schwachstellen.keys.slice(0, 15) as k (k.char)}
+            {#each data.weaknesses.keys.slice(0, 15) as k (k.char)}
               <tr>
                 <td><code>{show(k.char)}</code></td>
                 <td class="num">{k.ms}</td>
@@ -332,13 +327,13 @@
             {/each}
           </tbody>
         </table>
-        <p class="muted small">Rang = 0,7 · z(ms) + 0,3 · z(Fehlerrate), mind. 20 Treffer</p>
+        <p class="muted small">Rank = 0.7 · z(ms) + 0.3 · z(error rate), min. 20 hits</p>
       </div>
       <div class="card">
-        <h3>Nach Finger</h3>
+        <h3>By finger</h3>
         <table>
           <tbody>
-            {#each data.schwachstellen.fingers as g (g.name)}
+            {#each data.weaknesses.fingers as g (g.name)}
               <tr>
                 <td>{g.name.split("-")[0]} {fingerLabel(g.name.split("-")[1])}</td>
                 <td class="num">{g.ms} ms</td>
@@ -348,10 +343,10 @@
             {/each}
           </tbody>
         </table>
-        <h3>Nach Reihe</h3>
+        <h3>By row</h3>
         <table>
           <tbody>
-            {#each data.schwachstellen.rows as g (g.name)}
+            {#each data.weaknesses.rows as g (g.name)}
               <tr>
                 <td>{g.name}</td><td class="num">{g.ms} ms</td>
                 <td class="num">{(100 * g.error_rate).toFixed(1)} %</td>
@@ -362,25 +357,25 @@
         </table>
       </div>
       <div class="card">
-        <h3>Gleicher Finger: Tap-Dance vs. normal</h3>
+        <h3>Same finger: tap dance vs. normal</h3>
         <table>
           <thead><tr><th>Finger</th><th>TD</th><th>normal</th><th class="num">Δ ms</th></tr></thead>
           <tbody>
-            {#each data.td_effekt.gleicher_finger as g (g.gruppe)}
+            {#each data.td_effect.same_finger as g (g.group)}
               <tr>
-                <td>{g.gruppe}</td>
+                <td>{g.group}</td>
                 <td>{g.td} <span class="muted small">{g.td_ms}</span></td>
                 <td>{g.normal} <span class="muted small">{g.normal_ms}</span></td>
-                <td class="num">+{g.differenz_ms}</td>
+                <td class="num">+{g.diff_ms}</td>
               </tr>
             {/each}
           </tbody>
         </table>
-        {#if data.td_effekt.aeren_vergleich}
-          <h3>Pro Buchstabe (jetzt / vorher)</h3>
+        {#if data.td_effect.era_comparison}
+          <h3>Per letter (now / before)</h3>
           <table>
             <tbody>
-              {#each data.td_effekt.aeren_vergleich.pro_zeichen as p (p.char)}
+              {#each data.td_effect.era_comparison.per_char as p (p.char)}
                 <tr>
                   <td><code>{show(p.char)}</code></td>
                   <td
@@ -388,8 +383,8 @@
                       >{TYPE_LABEL[p.type]}</span
                     ></td
                   >
-                  <td class="num small">{p.vorher_ms} → {p.jetzt_ms}</td>
-                  <td class="num">×{p.faktor.toFixed(2)}</td>
+                  <td class="num small">{p.before_ms} → {p.now_ms}</td>
+                  <td class="num">×{p.factor.toFixed(2)}</td>
                 </tr>
               {/each}
             </tbody>
@@ -496,12 +491,12 @@
   tr.hl td {
     font-weight: 600;
   }
-  .fazit {
+  .conclusion {
     padding-left: 18px;
     margin: 0 0 10px;
     font-size: 0.9rem;
   }
-  .fazit li {
+  .conclusion li {
     margin-bottom: 4px;
   }
   .bars {

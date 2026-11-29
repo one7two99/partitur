@@ -1,4 +1,4 @@
-"""Phase-2-Abnahme: Anhang B muss als Findings erscheinen; Vollständigkeit DE/EN."""
+"""Phase 2 acceptance: appendix B must appear as findings; completeness DE/EN."""
 
 from __future__ import annotations
 
@@ -58,31 +58,31 @@ def test_b1_l10_unreachable_as_info(report: dict[str, Any]) -> None:
 def test_b2_dead_quote(report: dict[str, Any]) -> None:
     f = by_hyp(report)["B2"]
     assert f["positions"] == [{"layer": 0, "row": 4, "col": 4}]
-    en = f["evidence"]["sprachen"]["en"]
-    assert en["pro_1000_zeichen"] > 0.5
-    assert en["beispiele"]["'s"] == "ś"
-    assert f["evidence"]["bester_literal_weg"] is not None
+    en = f["evidence"]["languages"]["en"]
+    assert en["per_1000_chars"] > 0.5
+    assert en["examples"]["'s"] == "ś"
+    assert f["evidence"]["best_literal_way"] is not None
 
 
 def test_b3_space_latency(report: dict[str, Any]) -> None:
     f = by_hyp(report)["B3"]
-    assert f["category"] == "latency" and f["evidence"]["keybr"]["rang_langsamste"] == 1
+    assert f["category"] == "latency" and f["evidence"]["keybr"]["rank_slowest"] == 1
 
 
 def test_b4_hrm_tapdance(report: dict[str, Any]) -> None:
     f = by_hyp(report)["B4"]
-    assert len(f["evidence"]["tasten"]) == 8
-    assert {t["tapping_term"] for t in f["evidence"]["tasten"]} == {200, 250}
+    assert len(f["evidence"]["keys"]) == 8
+    assert {t["tapping_term"] for t in f["evidence"]["keys"]} == {200, 250}
     assert (
-        f["evidence"]["keybr_mittel_ms"]["hrm_tap_dance"]
-        > f["evidence"]["keybr_mittel_ms"]["normale_buchstaben"]
+        f["evidence"]["keybr_mean_ms"]["hrm_tap_dance"]
+        > f["evidence"]["keybr_mean_ms"]["plain_letters"]
     )
 
 
 def test_b5_same_key_f8(report: dict[str, Any]) -> None:
     f = by_hyp(report)["B5"]
-    assert f["layer"] == 6 and f["evidence"]["alternativen"] == ["U"]
-    # systematisch: weitere Same-Key-Fälle werden ebenfalls gemeldet
+    assert f["layer"] == 6 and f["evidence"]["alternatives"] == ["U"]
+    # systematic: further same-key cases are reported as well
     ids = {x["id"] for x in report["findings"]}
     assert "same-key-L8-6-4" in ids
 
@@ -90,17 +90,17 @@ def test_b5_same_key_f8(report: dict[str, Any]) -> None:
 def test_b6_special_chars(report: dict[str, Any]) -> None:
     f = by_hyp(report)["B6"]
     assert set(f["evidence"]) == set("€§°²³µ")
-    assert all(v for v in f["evidence"].values())  # alle erreichbar
+    assert all(v for v in f["evidence"].values())  # all reachable
     assert "°" in f["message"]
 
 
 def test_b7_b8_b9_b10(report: dict[str, Any]) -> None:
     h = by_hyp(report)
     assert h["B7"]["evidence"]["combo"]["used"] == 0
-    dups = h["B8"]["evidence"]["zeichen"]
+    dups = h["B8"]["evidence"]["chars"]
     assert {"q", "x", "~", ",", ".", "/"} <= set(dups)
     assert "KC_KP_ASTERISK" in h["B9"]["message"]
-    assert h["B10"]["evidence"]["stillgelegt"] is True
+    assert h["B10"]["evidence"]["dormant"] is True
 
 
 def test_completeness_de_en(report: dict[str, Any]) -> None:
@@ -126,10 +126,10 @@ def test_no_errors_for_current_layout(report: dict[str, Any]) -> None:
 def test_metrics(report: dict[str, Any]) -> None:
     m = report["metrics"]
     for pid in ("de", "en", "shell", "mix"):
-        assert 1.0 < m[pid]["kosten_pro_zeichen"] < 3.0
-        assert 0.3 < m[pid]["handwechselrate"] < 0.8
-        assert abs(sum(m[pid]["fingerlast"].values()) - 1) < 1e-3
-    assert m["shell"]["layer_zugriffe_pro_1000"] > m["en"]["layer_zugriffe_pro_1000"]
+        assert 1.0 < m[pid]["cost_per_char"] < 3.0
+        assert 0.3 < m[pid]["hand_alternation_rate"] < 0.8
+        assert abs(sum(m[pid]["finger_load"].values()) - 1) < 1e-3
+    assert m["shell"]["layer_accesses_per_1000"] > m["en"]["layer_accesses_per_1000"]
 
 
 def test_mix_normalization() -> None:

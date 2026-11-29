@@ -1,4 +1,4 @@
-"""Bewusste Designentscheidungen und Regeln aus config/constraints.yaml."""
+"""Deliberate design decisions and rules from config/constraints.yaml."""
 
 from __future__ import annotations
 

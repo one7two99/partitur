@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Erzeugt profiles/frequencies/{de,en,shell}.json (Zeichen- und Bigramm-Zähler).
+"""Generates profiles/frequencies/{de,en,shell}.json (character and bigram counts).
 
-Quellen (Details und Lizenzen in docs/data-sources.md):
-- Deutsch/Englisch: feste Artikelliste der Wikipedia (CC BY-SA 4.0), Klartext über die API
-- Shell: Befehlsbeispiele aus tldr-pages (CC BY 4.0), pages/common + pages/linux
-- Code: ausgewählte Dateien aus CPython v3.12.8 (PSF-2.0)
+Sources (details and licences in docs/data-sources.md):
+- German/English: fixed list of Wikipedia articles (CC BY-SA 4.0), plain text via the API
+- Shell: command examples from tldr-pages (CC BY 4.0), pages/common + pages/linux
+- Code: selected files from CPython v3.12.8 (PSF-2.0)
 
-Gespeichert werden nur aggregierte Zähler, keine Texte. Läuft auf dem Host
-(Netzwerk nötig), nicht im Container:
+Only aggregated counts are stored, no texts. Runs on the host
+(network required), not in the container:
 
     uv run python scripts/gen_frequencies.py [de] [en] [shell]
 """
@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "profiles" / "frequencies"
-UA = {"User-Agent": "partitur-freqgen/0.1 (lokales Analysewerkzeug)"}
+UA = {"User-Agent": "partitur-freqgen/0.1 (local analysis tool)"}
 TOP_BIGRAMS = 5000
 
 WIKI_TITLES = {
@@ -116,7 +116,7 @@ CPYTHON_FILES = [
 ]
 TLDR_URL = "https://github.com/tldr-pages/tldr/archive/refs/heads/main.tar.gz"
 
-# Typografische Zeichen auf das, was man tatsächlich tippt
+# Map typographic characters to what is actually typed
 TYPO = str.maketrans(
     {
         "„": '"',
@@ -148,7 +148,7 @@ def fetch(url: str, retries: int = 6) -> bytes:
             if e.code not in (429, 503) or attempt == retries - 1:
                 raise
             wait = int(e.headers.get("Retry-After") or 0) or 5 * 2**attempt
-            print(f"  {e.code}, warte {wait} s …", file=sys.stderr)
+            print(f"  {e.code}, waiting {wait} s …", file=sys.stderr)
             time.sleep(wait)
     raise RuntimeError("unreachable")
 
@@ -179,7 +179,7 @@ def wiki(lang: str) -> tuple[list[str], list[dict[str, object]]]:
         )
         page = json.loads(fetch(f"https://{lang}.wikipedia.org/w/api.php?{q}"))["query"]["pages"][0]
         text = page["extract"]
-        text = re.sub(r"^=+ .* =+$", "", text, flags=re.M)  # Überschriften
+        text = re.sub(r"^=+ .* =+$", "", text, flags=re.M)  # headings
         text = re.sub(r"\n{2,}", "\n", text).strip().translate(TYPO)
         texts.append(text + "\n")
         sources.append({"title": page["title"], "revid": page["revisions"][0]["revid"]})
@@ -199,7 +199,7 @@ def tldr() -> tuple[list[str], dict[str, object]]:
             for line in f.read().decode("utf-8").splitlines():
                 mm = re.fullmatch(r"`(.+)`", line.strip())
                 if mm:
-                    # tldr-Schreibweise [-r|--recursive] meint eine der Optionen -> Kurzform
+                    # tldr notation [-r|--recursive] means one of the options -> short form
                     cmd = re.sub(r"\[(-[^|\]\s]+)\|--?[^\]\s]+\]", r"\1", mm.group(1))
                     cmd = re.sub(r"\{\{(.*?)\}\}", r"\1", cmd)
                     cmds.append(cmd + "\n")
@@ -215,7 +215,7 @@ def cpython() -> tuple[list[str], dict[str, object]]:
     texts = []
     for path in CPYTHON_FILES:
         raw = fetch(f"https://raw.githubusercontent.com/python/cpython/{CPYTHON_TAG}/{path}")
-        # Einrückung erzeugt der Editor; nur getippte Zeichen zählen
+        # indentation is produced by the editor; only typed characters count
         lines = [ln.strip() for ln in raw.decode("utf-8").splitlines()]
         texts.append("\n".join(ln for ln in lines if ln) + "\n")
     return texts, {
@@ -248,16 +248,13 @@ def write(
     (OUT / f"{pid}.json").write_text(
         json.dumps(doc, ensure_ascii=False, indent=0) + "\n", encoding="utf-8"
     )
-    print(f"{pid}: {doc['total_chars']} Zeichen, {len(chars)} verschiedene")
+    print(f"{pid}: {doc['total_chars']} characters, {len(chars)} distinct")
 
 
 def main() -> int:
     parts = set(sys.argv[1:]) or {"de", "en", "shell"}
-    note_wiki = (
-        "Wikipedia-Fließtext, typografische Anführungszeichen/Striche auf ASCII "
-        "abgebildet, Zeilenumbruch = Enter"
-    )
-    for lang, name in (("de", "Deutsch (Wikipedia)"), ("en", "Englisch (Wikipedia)")):
+    note_wiki = "Wikipedia body text, typographic quotes/dashes mapped to ASCII, line break = Enter"
+    for lang, name in (("de", "German (Wikipedia)"), ("en", "English (Wikipedia)")):
         if lang not in parts:
             continue
         texts, src = wiki(lang)
@@ -277,7 +274,7 @@ def main() -> int:
     code_texts, code_src = cpython()
     sc, sb = count(shell_texts)
     cc, cb = count(code_texts)
-    # Mischung Shell 60 % / Code 40 %, auf eine gemeinsame Zählbasis skaliert
+    # Mix shell 60 % / code 40 %, scaled to a common count base
     scale_s = 0.6 / sum(sc.values())
     scale_c = 0.4 / sum(cc.values())
     base = 1_000_000
@@ -290,7 +287,7 @@ def main() -> int:
         +chars,
         +bigrams,
         {"shell": shell_src, "code": code_src},
-        "Zähler auf 1.000.000 Zeichen skaliert; Code ohne Einrückung",
+        "Counts scaled to 1,000,000 characters; code without indentation",
     )
     return 0
 
