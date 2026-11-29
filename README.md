@@ -104,6 +104,11 @@ Grundsatz: **Die KI schlägt vor, das Tool rechnet nach.**
    Vorher/Nachher: Tasten, Findings, Vollständigkeit und Kennzahlen-Delta. Ungültige
    Vorschläge (Konflikte, gesperrte Positionen, Regelverstöße) werden markiert.
 4. Du entscheidest in der Oberfläche: annehmen oder ablehnen.
+5. **Export:** Angenommene Vorschläge schreibt Partitur als neue `.vil` mit hochgezählter
+   Version (Regeln wie im Cadence-`VERSIONING.md`: MAJOR/MINOR/PATCH, überschreibbar) und
+   erzeugt dazu einen Changelog-Eintrag für das Layout-Repo. Alle nicht betroffenen Felder
+   bleiben unverändert (inkl. `uid`, Settings und Feldreihenfolge); die neue Datei lädst du
+   in Vial über *File → Load saved layout*.
 
 ![Vorschläge mit Vorher/Nachher](docs/screenshots/009-suggestions.png)
 
@@ -172,7 +177,18 @@ der Kommandozeile: `docker compose run --rm partitur simulate P-001`.
 | `partitur keybr-stats --chars` | keybr-Kennzahlen pro Zeichen |
 | `partitur simulate P-001` | Vorschlag nachrechnen |
 | `partitur proposals` | Vorschläge und Status auflisten |
+| `partitur export [--bump minor] [--dry-run]` | angenommene Vorschläge als neue `.vil` + Changelog (`data/export/`) |
 | `partitur corpus-import` | eigene Texte/Shell-History als Häufigkeitsprofil (Opt-in, nur Zähler) |
+
+### Exportierte Datei mit Vial-Parser prüfen
+
+Vor dem Laden in Vial lässt sich prüfen, ob Vial jeden Keycode versteht. Das Skript lädt
+dafür die Keycode-Module von [vial-gui](https://github.com/vial-kb/vial-gui) (GPL-2.0) in
+einer festen Version nach `data/cache/vial-gui/` und dekodiert damit die Datei:
+
+```bash
+uv run --no-project --with simpleeval python scripts/vial_check.py data/export/<datei>.vil
+```
 
 ## Datenschutz
 
@@ -186,7 +202,7 @@ der Kommandozeile: `docker compose run --rm partitur simulate P-001`.
 - [x] Fundament: Parser, Keycode-Decoder, physisches Modell, Host-Layouts, Oberfläche, Docker
 - [x] Analyse: Erzeugungsgraph, Vollständigkeit, Kosten, Findings, Constraints
 - [x] Tippdaten und KI: keybr-Auswertung, Tap-Dance-Analyse, `/optimize`, Simulation
-- [ ] Export: angenommene Vorschläge als neue `.vil` mit Changelog
+- [x] Export: angenommene Vorschläge als neue `.vil` mit Changelog
 - [ ] KI-Anbindung per API (z. B. openrouter.ai) als Alternative zu Claude Code
 - [ ] Weitere Keyboard-Profile (z. B. Corne)
 

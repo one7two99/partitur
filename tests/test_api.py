@@ -83,3 +83,34 @@ def test_typing_and_proposals(client: TestClient, tmp_path: Path) -> None:
     assert r.json()["status"] == "angenommen"
     assert client.post("/api/proposals/P-001/status", json={"status": "x"}).status_code == 422
     assert client.get("/api/proposals/P-999").status_code == 404
+
+
+def test_export_api(client: TestClient, tmp_path: Path) -> None:
+    assert client.get("/api/export/preview").status_code == 422  # nichts angenommen
+    props = tmp_path / "proposals"
+    props.mkdir(exist_ok=True)
+    (props / "P-001.json").write_text(
+        json.dumps(
+            {
+                "id": "P-001",
+                "title": "° auf L1",
+                "category": "completeness",
+                "rationale": "r",
+                "expected_effect": "e",
+                "risk": "r",
+                "changes": [
+                    {"layer": 1, "row": 4, "col": 3, "from": "KC_NO", "to": "RSA(KC_SCOLON)"}
+                ],
+            }
+        )
+    )
+    client.post("/api/proposals/P-001/status", json={"status": "angenommen"})
+    pre = client.get("/api/export/preview").json()
+    assert pre["version_new"] == "1.13.0" and pre["level"] == "minor"
+    r = client.post("/api/export", json={"bump": None}).json()
+    assert r["files"] == ["cadence_v1_13_0.vil", "CHANGELOG-v1.13.0.md"]
+    names = [f["name"] for f in client.get("/api/export/files").json()]
+    assert "cadence_v1_13_0.vil" in names
+    vil = client.get("/api/export/files/cadence_v1_13_0.vil")
+    assert vil.status_code == 200 and vil.json()["layout"][1][4][3] == "RSA(KC_SCOLON)"
+    assert client.get("/api/export/files/..%2Fpasswd.vil").status_code == 404

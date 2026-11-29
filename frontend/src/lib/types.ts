@@ -379,3 +379,24 @@ export interface Simulation {
   geaenderte_tasten: { layer: number; row: number; col: number; vorher: string; nachher: string }[];
   layout_nachher: Layout;
 }
+
+// ---------------------------------------------------------------- Export
+
+export interface ExportResult {
+  version_old: string;
+  version_new: string;
+  level: "patch" | "minor" | "major";
+  level_suggested: "patch" | "minor" | "major";
+  reasons: string[];
+  proposals: string[];
+  diff: Record<string, unknown>[];
+  changelog: string;
+  filename: string;
+  files: string[];
+}
+
+export interface ExportFile {
+  name: string;
+  size: number;
+  mtime: number;
+}

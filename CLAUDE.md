@@ -44,6 +44,8 @@ uv run partitur analyze [--mix 40/30/30] [--graph] [-v]   # -> data/analysis/rep
 uv run partitur typing [--last 1000]      # keybr: Schwachstellen, Tap-Dance-Effekt
 uv run partitur simulate P-001 [--json]   # Vorschlag nachrechnen (Vorher/Nachher)
 uv run partitur proposals [--set P-001 angenommen]
+uv run partitur export [--bump minor] [--dry-run]   # angenommene Vorschläge -> data/export/
+uv run --no-project --with simpleeval python scripts/vial_check.py <datei.vil>   # Vial-Parser-Check
 uv run partitur corpus-import             # data/corpus/*.txt + shell_history -> nur Zähler (Opt-in)
 uv run partitur serve --port 8000         # API + gebautes Frontend
 

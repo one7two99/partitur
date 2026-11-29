@@ -1,5 +1,6 @@
 <script lang="ts">
   import Keyboard from "./Keyboard.svelte";
+  import ExportPanel from "./ExportPanel.svelte";
   import { fetchProposal, fetchProposals, setProposalStatus } from "./api";
   import { LAYER_NAMES, layerHue } from "./format";
   import type { Layout, ProposalItem, ProposalStatus, Simulation } from "./types";
@@ -116,6 +117,8 @@
     <button onclick={loadList} disabled={loadingList}>{loadingList ? "lade …" : "Neu laden"}</button
     >
   </div>
+
+  <ExportPanel {host} version={items.map((p) => `${p.id}:${p.status}`).join(",")} />
 
   {#if error}<div class="error-box">{error}</div>{/if}
   {#each fileErrors as e (e.file)}

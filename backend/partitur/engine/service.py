@@ -236,3 +236,31 @@ def proposals_overview(
                 item["fehler"] = str(e)
         out.append(item)
     return {"proposals": out, "errors": errors}  # type: ignore[dict-item]
+
+
+# --------------------------------------------------------------------------- Export
+
+
+def accepted_proposals() -> list[object]:
+    from .proposals import list_proposals, load_state
+
+    folder = paths().proposals
+    if not folder.exists():
+        return []
+    props, _ = list_proposals(folder)
+    state = load_state(folder)
+    return [p for p in props if state.get(p.id, {}).get("status") == "angenommen"]
+
+
+def export_accepted(
+    host: str = "us-intl", level: str | None = None, write: bool = True
+) -> dict[str, object]:
+    from .export import build_export, write_export
+
+    props = accepted_proposals()
+    model = load_model(host)
+    sims = {p.id: simulate_proposal(p.id, host) for p in props}  # type: ignore[attr-defined]
+    res = build_export(model, props, level, sims)  # type: ignore[arg-type]
+    if write:
+        write_export(res, paths().data / "export")
+    return res.to_json()

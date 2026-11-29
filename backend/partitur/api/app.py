@@ -11,12 +11,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from ..engine.export import ExportError
 from ..engine.frequency import OWN, available_profiles, load_freq
 from ..engine.keybr import DEFAULT_LAYOUT, Filter, KeybrError
 from ..engine.profiles import list_hosts
 from ..engine.proposals import STATUSES, ProposalError, set_status
 from ..engine.render import render_all
 from ..engine.service import (
+    export_accepted,
     keybr_store,
     load_model,
     paths,
@@ -216,6 +218,51 @@ def proposal_status(pid: str, body: StatusBody) -> dict[str, Any]:
     return {"id": pid, **set_status(paths().proposals, pid, body.status)[pid]}
 
 
+# --------------------------------------------------------------------------- Export
+
+
+@app.get("/api/export/preview")
+def export_preview(host: str = "us-intl", bump: str | None = None) -> dict[str, Any]:
+    try:
+        return export_accepted(host, bump, write=False)
+    except ExportError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+class ExportBody(BaseModel):
+    bump: str | None = None
+
+
+@app.post("/api/export")
+def export_run(body: ExportBody, host: str = "us-intl") -> dict[str, Any]:
+    try:
+        return export_accepted(host, body.bump, write=True)
+    except ExportError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@app.get("/api/export/files")
+def export_files() -> list[dict[str, Any]]:
+    d = paths().data / "export"
+    if not d.is_dir():
+        return []
+    return [
+        {"name": f.name, "size": f.stat().st_size, "mtime": f.stat().st_mtime}
+        for f in sorted(d.iterdir(), key=lambda f: f.stat().st_mtime, reverse=True)
+        if f.suffix in (".vil", ".md")
+    ]
+
+
+@app.get("/api/export/files/{name}")
+def export_file(name: str) -> FileResponse:
+    d = (paths().data / "export").resolve()
+    f = (d / name).resolve()
+    if f.parent != d or f.suffix not in (".vil", ".md") or not f.is_file():
+        raise HTTPException(status_code=404, detail="Datei nicht gefunden")
+    media = "application/json" if f.suffix == ".vil" else "text/markdown; charset=utf-8"
+    return FileResponse(f, media_type=media, filename=f.name)
+
+
 # --------------------------------------------------------------------------- Frontend
 
 STATIC = Path(
@@ -226,6 +273,8 @@ if STATIC.is_dir():
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Unbekannter API-Pfad")
         f = STATIC / path
         if path and f.is_file() and STATIC in f.resolve().parents:
             return FileResponse(f)

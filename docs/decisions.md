@@ -79,3 +79,18 @@ Annahmen, die beim Bauen getroffen wurden.
   gesperrten Positionen bzw. deren Tap-Dances, Verletzung gesperrter Regeln.
 - **Shell-History**: erkannt werden fish (`- cmd:`), zsh (extended) und bash; gespeichert
   werden nur Zähler in `data/cache/corpus_own.json`.
+
+## Annahmen (Phase 4)
+
+- **Export** wendet die angenommenen Vorschläge in ID-Reihenfolge auf eine Kopie an; jeder
+  Konflikt (falsches `from`, zwei Vorschläge auf derselben Position, unbekannte Keycodes)
+  bricht ab, ohne etwas zu schreiben. Bestehende Exportdateien werden nie überschrieben.
+- **Versionsstufe** nach Cadence `VERSIONING.md`: jede Änderung auf L0 (auch ein
+  Tap-Dance, der auf L0 liegt) = MAJOR; leere Position/neuer Tap-Dance/neues Macro/neue
+  Combo = MINOR; sonst PATCH. Überschreibbar per `--bump`.
+- **Changelog** im Format des Cadence-Repos (Englisch, Positionsnamen wie `L1 Y-pos`);
+  Begründung, Effekt und Risiko werden aus dem Vorschlag übernommen (in dessen Sprache).
+- **Vial-Kompatibilität**: Vial liest Wrapper wie `RSA(kc)` über seinen Ausdrucks-Parser
+  (`any_keycode.py`), speichert sie aber als Hex (`0x16..`), wenn sie nicht in der
+  Wrapper-Liste der Oberfläche stehen. `scripts/vial_check.py` prüft das mit dem
+  Original-Code (vial-gui `aef8222`).

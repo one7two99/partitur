@@ -7,10 +7,12 @@ import json
 import sys
 from pathlib import Path
 
+from ..engine.export import ExportError
 from ..engine.keybr import DEFAULT_LAYOUT, Filter, KeybrError
 from ..engine.proposals import ProposalError
 from ..engine.render import render_all, render_layer
 from ..engine.service import (
+    export_accepted,
     keybr_store,
     load_model,
     paths,
@@ -177,6 +179,28 @@ def cmd_proposals(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_export(a: argparse.Namespace) -> int:
+    r = export_accepted(a.host, a.bump, write=not a.dry_run)
+    print(f"Angenommene Vorschläge: {', '.join(r['proposals'])}")  # type: ignore[arg-type]
+    hint = f", Vorschlag {r['level_suggested']}" if r["level"] != r["level_suggested"] else ""
+    print(f"Version: {r['version_old']} -> {r['version_new']} ({r['level']}{hint})")
+    for reason in r["reasons"]:  # type: ignore[attr-defined]
+        print(f"  {reason}")
+    for d in r["diff"]:  # type: ignore[attr-defined]
+        where = (
+            f"L{d['layer']}[{d['row']},{d['col']}]"
+            if d["area"] == "layout"
+            else f"{d['area']}[{d.get('index', d.get('id'))}]"
+        )
+        print(f"  {where}: {d['before']} -> {d['after']}")
+    if a.dry_run:
+        print("Probelauf – nichts geschrieben.")
+    else:
+        for f in r["files"]:  # type: ignore[attr-defined]
+            print(f"geschrieben: {paths().data / 'export' / f}")
+    return 0
+
+
 def cmd_corpus_import(a: argparse.Namespace) -> int:
     from ..engine.corpus import import_corpus
 
@@ -279,6 +303,16 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--fast", action="store_true", help="ohne Simulation")
     sp.set_defaults(fn=cmd_proposals)
 
+    sp = sub.add_parser("export", help="Angenommene Vorschläge als neue .vil + Changelog")
+    sp.add_argument("--host", default="us-intl")
+    sp.add_argument(
+        "--bump",
+        choices=("patch", "minor", "major"),
+        help="Versionsstufe überschreiben (Standard: nach Cadence VERSIONING.md)",
+    )
+    sp.add_argument("--dry-run", action="store_true", help="nur anzeigen, nichts schreiben")
+    sp.set_defaults(fn=cmd_export)
+
     sp = sub.add_parser(
         "corpus-import", help="data/corpus/*.txt und shell_history aggregieren (Opt-in)"
     )
@@ -299,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.fn(args))
-    except (VilError, KeybrError, FileNotFoundError, ProposalError) as e:
+    except (VilError, KeybrError, FileNotFoundError, ProposalError, ExportError) as e:
         print(f"Fehler: {e}", file=sys.stderr)
         return 2
 

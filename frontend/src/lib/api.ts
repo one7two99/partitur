@@ -1,4 +1,6 @@
 import type {
+  ExportFile,
+  ExportResult,
   HostInfo,
   KeybrSummary,
   Layout,
@@ -65,3 +67,25 @@ export async function setProposalStatus(id: string, status: string) {
   if (!res.ok) throw new Error(`Status setzen fehlgeschlagen: ${res.statusText}`);
   return res.json();
 }
+
+export async function fetchExportPreview(host: string, bump: string | null) {
+  const q = new URLSearchParams({ host });
+  if (bump) q.set("bump", bump);
+  const res = await fetch(`/api/export/preview?${q}`);
+  if (res.status === 422) return { error: (await res.json()).detail as string };
+  if (!res.ok) throw new Error(res.statusText);
+  return (await res.json()) as ExportResult;
+}
+
+export async function runExport(host: string, bump: string | null) {
+  const res = await fetch(`/api/export?host=${encodeURIComponent(host)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ bump }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail ?? res.statusText);
+  return data as ExportResult;
+}
+
+export const fetchExportFiles = () => get<ExportFile[]>("/api/export/files");
