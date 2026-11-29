@@ -1,35 +1,82 @@
-# Bewusste Designentscheidungen (Work-Order 5.7).
-# Einträge werden von der Analyse nicht als Fehler gewertet.
-# locked: true  -> Optimierungsvorschläge dürfen den Eintrag nicht ändern.
-# Alle Kandidaten sind vorerst ungesperrt, bis Philipp entscheidet.
+# Bewusste Designentscheidungen (Work-Order 5.7) und Designregeln.
+#
+# kind:
+#   layout – konkrete Belegung; wird nicht als Fehler gewertet
+#   rule   – Regel, die die Analyse prüft (Verstoß = Finding error) und die
+#            Vorschläge nicht verletzen dürfen, wenn locked: true
+#   goal   – Ziel, das die Schwere von Findings bestimmt
+# locked: true -> Optimierungsvorschläge dürfen den Eintrag nicht ändern/verletzen.
+#
+# Stand 2026-11-29, mit Philipp abgestimmt (siehe docs/decisions.md).
 
 constraints:
+  # --- Belegungen aus 5.7 ------------------------------------------------------
+  - id: thumbs
+    kind: layout
+    title: Daumen L0 – links Space (außen)/Tab (innen), rechts Enter (innen)/Bksp (außen); Holds L4/L1/L3/L2, Space-Tap-Hold L5
+    locked: true
+    positions: [[0, 3, 0], [0, 3, 1], [0, 7, 0], [0, 7, 1]]
+
   - id: base-colemak-dh
+    kind: layout
     title: Buchstaben des Basis-Layers = Colemak-DH, ' rechts oben außen
     locked: false
-    scope: {layer: 0}
+    layers: [0]
 
   - id: hrm-order
+    kind: layout
     title: Home-Row-Mods GUI/Alt/Ctrl/Shift von außen nach innen, gespiegelt (A/R/S/T, O/I/E/N)
     locked: false
-    scope: {layer: 0, rows: [1, 5]}
+    positions: [[0, 1, 0], [0, 1, 1], [0, 1, 2], [0, 1, 3], [0, 5, 1], [0, 5, 2], [0, 5, 3], [0, 5, 4]]
 
   - id: symmetric-layer-triggers
+    kind: layout
     title: Layer-Trigger symmetrisch – L6 F/U, L7 W/Y, L8 Z//, L9 X/., L11 Q/' (500 ms)
     locked: false
-    scope: {layer: 0}
-
-  - id: thumbs
-    title: Daumen links Space (außen)/Tab (innen), rechts Enter (innen)/Bksp (außen); Holds L4/L1/L3/L2
-    locked: false
-    scope: {layer: 0, rows: [3, 7]}
+    layers: [0]
 
   - id: umlauts-l1
+    kind: layout
     title: Umlaute mnemonisch auf L1 (ä/A, ß/S, ü/U, ö/O), Großbuchstaben per Hold
     locked: false
-    scope: {layer: 1}
+    layers: [1]
 
   - id: bootloader-l11
+    kind: layout
     title: Bootloader-Zugang nur über L11 mit 500 ms Hold
     locked: false
-    scope: {layer: 11}
+    layers: [11]
+
+  - id: l10-dormant
+    kind: layout
+    title: L10 (Edit/Clipboard) liegt bewusst ohne Zugang in der Firmware
+    locked: false
+    layers: [10]
+
+  # --- Designregeln aus der Cadence-Doku (bestätigt) ---------------------------
+  - id: no-inner-column-holds
+    kind: rule
+    title: Innere Spalte (B/G/V, J/M/K) nie mit Hold oder Layer-Umschaltung – keine seitlichen Fingerbewegungen
+    locked: true
+    check: inner_column_plain
+
+  - id: neio-arrows
+    kind: rule
+    title: NEIO (rechte Home-Row) trägt auf Richtungs-Layern ←/↓/↑/→ (L4, L5, L8)
+    locked: true
+    check: neio_arrows
+    layers: [4, 5, 8]
+
+  - id: bilateral-access
+    kind: rule
+    title: Layer für beidhändiges Arbeiten haben Trigger auf beiden Händen (L6, L7, L8, L9, L11)
+    locked: true
+    check: bilateral_triggers
+    layers: [6, 7, 8, 9, 11]
+
+  # --- Ziele -------------------------------------------------------------------
+  - id: complete-de-en
+    kind: goal
+    title: Vollständige Tastatur für Deutsch und Englisch – alle Zeichen einer deutschen und einer US-Tastatur erreichbar
+    locked: true
+    charsets: [de, en]

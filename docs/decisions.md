@@ -12,8 +12,10 @@ Annahmen, die beim Bauen getroffen wurden.
 | Repo-Ort | eigenes Repo `partitur` (Git-Autor `one7two99`) |
 | Startgewichtung DE/EN/Shell | 40/30/30 |
 | Shell-History als Korpus | ja, als Opt-in (nur aggregierte Zähler) |
-| L10 absichtlich stillgelegt? | „weiß nicht mehr“ – die Cadence-README sagt: *„L10 (Clipboard) is in firmware without a trigger by user choice“*. Vorschlag: als `info` werten. Noch zu bestätigen. |
-| Gesperrte Constraints | noch offen; alle Kandidaten in `config/constraints.yaml` mit `locked: false` |
+| L10 absichtlich stillgelegt? | ja, nur als `info` melden (Cadence-README: *„in firmware without a trigger by user choice“*) |
+| Gesperrte Constraints | Daumenbelegung L0 gesperrt; übrige 5.7-Kandidaten bleiben ungesperrt |
+| Weitere Regeln (aus der Cadence-Doku) | gesperrt: innere Spalte nie Hold/Layer (keine seitlichen Bewegungen), NEIO = Pfeile auf Richtungs-Layern, beidseitige Trigger für beidhändige Layer |
+| Ziel Vollständigkeit | Cadence muss eine vollständige Tastatur für Deutsch und Englisch abbilden; fehlende Zeichen sind `error` |
 
 ## Annahmen (Phase 1)
 
