@@ -26,6 +26,43 @@
   let selected = $state<KeyData | null>(null);
   let showEmpty = $state(false);
 
+  // Tasten, die den Layer `n` aktivieren (MO/LT/Tap-Dance-Hold/Tap-Hold/DF …)
+  type Trig = { label: string; mode: string; src: number; row: number; col: number };
+  function triggersFor(n: number): Trig[] {
+    if (!layout) return [];
+    const out: Trig[] = [];
+    for (const l of layout.layers) {
+      for (const k of l.keys) {
+        for (const s of k.slots) {
+          if (s.kind !== "layer" || s.layer !== n) continue;
+          if (l.index === n && !["DF", "TO", "TG"].includes(s.layer_op ?? "")) continue;
+          const base = layout.layers[0].keys.find((b) => b.row === k.row && b.col === k.col);
+          const baseTap = base?.slots.find((x) => x.state === "tap");
+          const name =
+            l.index === 0
+              ? (baseTap?.kind === "char" && baseTap.label.length === 1
+                  ? baseTap.label.toUpperCase()
+                  : baseTap?.label) || s.label
+              : s.label;
+          const lock = ["DF", "TO", "TG"].includes(s.layer_op ?? "");
+          const mode = lock
+            ? "rastet ein"
+            : s.state === "tap_hold"
+              ? "tap+halten"
+              : s.state === "double_tap"
+                ? "2× tippen"
+                : "halten";
+          out.push({ label: name, mode, src: l.index, row: k.row, col: k.col });
+        }
+      }
+    }
+    return out;
+  }
+  const currentTriggers = $derived(triggersFor(current));
+  const triggerMap = $derived(
+    Object.fromEntries(currentTriggers.map((t) => [`${t.row},${t.col}`, t])),
+  );
+
   const usedLayers = $derived(layout ? layout.layers.filter((l) => !l.empty) : []);
   const emptyLayers = $derived(layout ? layout.layers.filter((l) => l.empty) : []);
   const tabLayers = $derived(showEmpty ? (layout?.layers ?? []) : usedLayers);
@@ -171,8 +208,22 @@
           layer={layout.layers[current]}
           phys={layout.keyboard.keys}
           {selected}
+          triggers={triggerMap}
           onselect={(k) => (selected = k)}
         />
+        <p class="trig-info small">
+          {#if current === 0}
+            Basis-Layer – immer aktiv.
+          {:else if currentTriggers.length}
+            <span class="trig-swatch"></span>
+            Aktivierung:
+            {currentTriggers
+              .map((t) => `${t.label} ${t.mode}${t.src !== 0 ? ` (auf L${t.src})` : ""}`)
+              .join(" · oder ")}
+          {:else}
+            Kein Zugang – dieser Layer ist nicht erreichbar.
+          {/if}
+        </p>
       </div>
       {#if selected}
         <KeyDetail
@@ -372,6 +423,22 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 10px;
+  }
+  .trig-info {
+    margin: 6px 4px 0;
+    color: var(--muted);
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .trig-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 2px solid var(--hl-trigger);
+    background: var(--hl-trigger-bg);
+    display: inline-block;
   }
   .hint {
     padding: 14px;

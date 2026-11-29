@@ -10,8 +10,18 @@
     onselect?: (key: KeyData) => void;
     /** Hervorhebung: "row,col" -> Rolle (trigger | mod | final | finding) */
     highlight?: Record<string, string>;
+    /** Tasten, die zum Aktivieren dieses Layers gedrückt werden: "row,col" -> Trigger */
+    triggers?: Record<string, { label: string; mode: string }>;
   }
-  let { layer, phys, compact = false, selected = null, onselect, highlight = {} }: Props = $props();
+  let {
+    layer,
+    phys,
+    compact = false,
+    selected = null,
+    onselect,
+    highlight = {},
+    triggers = {},
+  }: Props = $props();
   const hasHighlight = $derived(Object.keys(highlight).length > 0);
 
   const U = 58;
@@ -80,12 +90,15 @@
       {@const dt = slot(k, "double_tap")}
       {@const main = clip(keyLabel(tap))}
       {@const isSel = selected?.row === k.row && selected?.col === k.col}
+      {@const trig = triggers[`${k.row},${k.col}`]}
+      {@const showTrigOnly = trig && (k.kind === "none" || !!origin)}
       <g
         transform="translate({p.x * U} {p.y * U}) rotate({p.rot})"
         class="key kind-{k.kind}"
         class:dead={tap?.kind === "dead"}
         class:trns={!!origin}
         class:selected={isSel}
+        class:trigger={!!trig}
         class:dim={hasHighlight && !highlight[`${k.row},${k.col}`]}
         data-role={highlight[`${k.row},${k.col}`] ?? null}
         class:unknown={(k.unknown?.length ?? 0) > 0}
@@ -96,7 +109,16 @@
       >
         <title>{tooltip(k)}</title>
         <rect x={-KEY / 2} y={-KEY / 2} width={KEY} height={KEY} rx="7" />
-        {#if k.kind !== "none"}
+        {#if trig}
+          <text class="trig-badge" y={-KEY / 2 + 9}
+            >{showTrigOnly ? trig.mode : `▼ ${clip(trig.label, 7)}`}</text
+          >
+        {/if}
+        {#if showTrigOnly}
+          <text class="main trig-main" y={4} font-size={fontSize(trig.label)}
+            >{clip(trig.label)}</text
+          >
+        {:else if k.kind !== "none"}
           <text class="main" y={hold ? -3 : 2} font-size={fontSize(main)}>{main}</text>
           {#if hold}
             <text class="hold" y={KEY / 2 - 6} fill={holdColor(hold)}
@@ -172,6 +194,25 @@
   .selected rect {
     stroke: var(--accent);
     stroke-width: 3;
+  }
+  .trigger,
+  .trigger.trns {
+    opacity: 1;
+  }
+  .trigger rect {
+    fill: var(--hl-trigger-bg);
+    stroke: var(--hl-trigger);
+    stroke-width: 2.5;
+    stroke-dasharray: none;
+  }
+  .trig-badge {
+    font-size: 8px;
+    font-weight: 700;
+    fill: var(--hl-trigger);
+    font-family: system-ui, sans-serif;
+  }
+  .trig-main {
+    fill: var(--hl-trigger);
   }
   .dim {
     opacity: 0.3;
