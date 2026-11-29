@@ -87,8 +87,18 @@ Stand der echten Datei: 23.597 Sessions (2024-03-26 bis 2026-11-29), davon 5.920
 mit den Tabellen `sessions` (chronologische `id`) und `hist`. Der Cache wird neu gebaut,
 wenn sich Größe/Änderungszeit der Quelldatei oder die Parser-Version ändern.
 
-## Optional (spätere Phasen, Opt-in)
+## Eigene Korpora (Opt-in)
 
-- `data/corpus/*.txt` – eigene Texte als Häufigkeitsbasis
-- `data/corpus/shell_history` – Shell-History; gespeichert werden nur aggregierte Zeichen-
-  und Bigramm-Zähler, nie Rohzeilen
+- `data/corpus/*.txt` – eigene Texte (UTF-8) als Häufigkeitsbasis
+- `data/corpus/shell_history` – Shell-History, z. B. eine Kopie von
+  `~/.local/share/fish/fish_history` (fish), `~/.zsh_history` oder `~/.bash_history`
+
+Verarbeitet wird nur auf ausdrücklichen Aufruf: `partitur corpus-import`. Ergebnis ist
+`data/cache/corpus_own.json` mit Zeichen- und Bigramm-Zählern, **keine Rohzeilen**. Danach
+erscheint in der Analyse das Profil „own“ (Gewichtung per `--mix DE/EN/Shell/Eigenes` bzw.
+API-Parameter `own`). Die Rohdateien können nach dem Import gelöscht werden.
+
+## Vorschläge (`data/proposals/`)
+
+- `P-<nnn>.json` nach `schemas/proposal.schema.json`, erzeugt von Claude Code (`/optimize`)
+- `state.json` – Status je Vorschlag (`neu` | `angenommen` | `abgelehnt`), von der UI gesetzt

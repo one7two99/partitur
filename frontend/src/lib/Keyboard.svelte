@@ -12,6 +12,8 @@
     highlight?: Record<string, string>;
     /** Tasten, die zum Aktivieren dieses Layers gedrückt werden: "row,col" -> Trigger */
     triggers?: Record<string, { label: string; mode: string }>;
+    /** Heatmap: "row,col" -> t (0 = gut … 1 = schlecht) und Beschriftung */
+    heat?: Record<string, { t: number; text: string }>;
   }
   let {
     layer,
@@ -21,6 +23,7 @@
     onselect,
     highlight = {},
     triggers = {},
+    heat,
   }: Props = $props();
   const hasHighlight = $derived(Object.keys(highlight).length > 0);
 
@@ -38,6 +41,12 @@
       h: (Math.max(...ys) - Math.min(...ys) + 1 + 2 * PAD + 0.25) * U,
     };
   });
+
+  // grün (gut) → gelb → rot (schlecht), in hell und dunkel lesbar
+  function heatColor(t: number): string {
+    const c = Math.max(0, Math.min(1, t));
+    return `hsl(${120 - 120 * c} 70% var(--heat-l))`;
+  }
 
   function keyAt(p: PhysKey): KeyData | undefined {
     return layer.keys.find((k) => k.row === p.row && k.col === p.col);
@@ -92,6 +101,7 @@
       {@const isSel = selected?.row === k.row && selected?.col === k.col}
       {@const trig = triggers[`${k.row},${k.col}`]}
       {@const showTrigOnly = trig && (k.kind === "none" || !!origin)}
+      {@const ht = heat?.[`${k.row},${k.col}`]}
       <g
         transform="translate({p.x * U} {p.y * U}) rotate({p.rot})"
         class="key kind-{k.kind}"
@@ -108,7 +118,17 @@
         onkeydown={(e) => (e.key === "Enter" || e.key === " ") && onselect?.(k)}
       >
         <title>{tooltip(k)}</title>
-        <rect x={-KEY / 2} y={-KEY / 2} width={KEY} height={KEY} rx="7" />
+        <rect
+          x={-KEY / 2}
+          y={-KEY / 2}
+          width={KEY}
+          height={KEY}
+          rx="7"
+          style={ht ? `fill: ${heatColor(ht.t)}` : undefined}
+        />
+        {#if ht}
+          <text class="heat-val" y={KEY / 2 - 7}>{ht.text}</text>
+        {/if}
         {#if trig}
           <text class="trig-badge" y={-KEY / 2 + 9}
             >{showTrigOnly ? trig.mode : `▼ ${clip(trig.label, 7)}`}</text
@@ -120,7 +140,7 @@
           >
         {:else if k.kind !== "none"}
           <text class="main" y={hold ? -3 : 2} font-size={fontSize(main)}>{main}</text>
-          {#if hold}
+          {#if hold && !ht}
             <text class="hold" y={KEY / 2 - 6} fill={holdColor(hold)}
               >{clip(keyLabel(hold), 8)}</text
             >
@@ -259,6 +279,11 @@
   .corner {
     font-size: 8px;
     fill: var(--muted);
+  }
+  .heat-val {
+    font-size: 10px;
+    font-weight: 700;
+    fill: var(--fg);
   }
   .dead-dot {
     fill: var(--dead);

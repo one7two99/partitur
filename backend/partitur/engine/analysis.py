@@ -8,7 +8,7 @@ from typing import Any
 from .charsets import load_charset, load_functions, load_shortcuts
 from .constraints import Constraint, load_constraints
 from .findings import SEVERITIES, Context, Finding, pos, run_checks
-from .frequency import PROFILES, FreqTable, load_freq, mixed, normalize_mix
+from .frequency import FreqTable, available_profiles, load_freq, mixed, normalize_mix
 from .model import LayoutModel
 from .reach import Graph, Way, build_graph, char_target, key_target, mod_target, shortcut_target
 
@@ -284,7 +284,7 @@ def analyze(
     keybr_chars: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     constraints = load_constraints()
-    freqs = {pid: load_freq(pid) for pid in PROFILES}
+    freqs = {pid: load_freq(pid) for pid in available_profiles()}
     freqs["mix"] = mixed(mix)
     wanted: set[str] = set()
     for cid in TARGET_SETS:

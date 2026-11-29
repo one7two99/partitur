@@ -57,3 +57,25 @@ Annahmen, die beim Bauen getroffen wurden.
 - **Tap-Dance-Latenz**: Vial-Tap-Dances entscheiden nach Ablauf des Tapping Terms oder
   bei Unterbrechung durch die nächste Taste. Das Tool misst keine Latenz, es meldet die
   Konstellation und stellt keybr-Werte daneben.
+
+## Annahmen (Phase 3)
+
+- **Tastenart** für keybr-Zeichen: Taste, auf der das Zeichen getippt wird (L0; Ziffern
+  über L3). `td_hrm` = Tap-Dance mit Modifier-Hold, `td_layer` = Tap-Dance mit Layer-Hold
+  oder Tap-Hold (auch Space), `normal` = einfacher Keycode.
+- **Tap-Dance-Effekt** wird dreifach geschätzt, nicht vorausgesetzt:
+  1. gleicher Finger: Tap-Dance- vs. normale Tasten,
+  2. gewichtete Regression `ms ~ Finger + Reihe + td_hrm + td_layer` (Gewicht = Treffer,
+     nur Kleinbuchstaben mit ≥ 20 Treffern),
+  3. Ären-Vergleich: derselbe Buchstabe jetzt (letzte 1000 Matrix-Sessions) vs. die letzten
+     1000 Sessions der Wide-Ära (andere Tastatur, ohne Tap-Dance). Das neutralisiert die
+     Schwierigkeit des Buchstabens, nicht aber Lerneffekte und Geometriewechsel.
+- **Schwachstellen-Rang** = 0,7 · z(ms) + 0,3 · z(Fehlerrate).
+- **Trends**: Wochen nach SQLite `%Y-%W`; Gesamt-WPM über alle Layouts, gewichtet mit
+  Session-Länge.
+- **Combos** werden über die Keycodes auf L0 an Positionen gebunden; Kosten
+  0,5 + 0,6 · Summe der Tap-Kosten. Gleicher Finger nur bei benachbarten Tasten.
+- **Vorschläge** sind ungültig bei: falschem `from`, unbekannten Keycodes, Änderungen an
+  gesperrten Positionen bzw. deren Tap-Dances, Verletzung gesperrter Regeln.
+- **Shell-History**: erkannt werden fish (`- cmd:`), zsh (extended) und bash; gespeichert
+  werden nur Zähler in `data/cache/corpus_own.json`.

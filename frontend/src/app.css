@@ -21,6 +21,7 @@
   --code-bg: #f0eee8;
   --chip-l: 45%;
   --chip-fg: #ffffff;
+  --heat-l: 78%;
   --hl-final: #c2410c;
   --hl-final-bg: #ffedd5;
   --hl-trigger: #1d4ed8;
@@ -54,6 +55,7 @@
     --code-bg: #232a37;
     --chip-l: 62%;
     --chip-fg: #10131a;
+    --heat-l: 32%;
     --hl-final: #fb923c;
     --hl-final-bg: #4a2a12;
     --hl-trigger: #60a5fa;

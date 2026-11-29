@@ -40,7 +40,11 @@ uv run mypy                               # strict
 uv run partitur check                     # .vil prüfen (0 unbekannte Keycodes erwartet)
 uv run partitur render [--layer N]        # Text-Raster
 uv run partitur keybr-stats --chars --last 1000
-uv run partitur analyze [--mix 40/30/30] [--graph] [-v]   # -> data/analysis/report.json
+uv run partitur analyze [--mix 40/30/30] [--graph] [-v]   # -> data/analysis/report.json + summary.md
+uv run partitur typing [--last 1000]      # keybr: Schwachstellen, Tap-Dance-Effekt
+uv run partitur simulate P-001 [--json]   # Vorschlag nachrechnen (Vorher/Nachher)
+uv run partitur proposals [--set P-001 angenommen]
+uv run partitur corpus-import             # data/corpus/*.txt + shell_history -> nur Zähler (Opt-in)
 uv run partitur serve --port 8000         # API + gebautes Frontend
 
 cd frontend && npm ci && npm run dev      # Dev-Server, Proxy /api -> 127.0.0.1:8000
@@ -63,6 +67,9 @@ uv run python scripts/gen_frequencies.py [de] [en] [shell]               # Häuf
 - Golden-File `tests/fixtures/golden_render_us-intl.txt` nur bewusst neu erzeugen
   (`uv run partitur render --vil tests/fixtures/cadence_v1_12_3.vil > …`) und den Diff prüfen.
 - Constraints aus `config/constraints.yaml` respektieren; `locked: true` nie per Vorschlag ändern.
+- Optimierungsvorschläge nur über `/optimize` (`.claude/commands/optimize.md`) als JSON nach
+  `data/proposals/` (Schema `schemas/proposal.schema.json`); nie die `.vil` direkt ändern und
+  nie den Status selbst setzen – das entscheidet Philipp in der UI.
 - Anhang B der Work-Order ist Testfall (`tests/test_analysis.py`): Jede Hypothese muss als
   Finding mit `hypothesis: "B<n>"` erscheinen.
 - Python: ruff (Zeilenlänge 100) + mypy strict. Frontend: eslint + prettier + svelte-check.

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://partitur.local/schemas/proposal.schema.json",
+  "title": "Partitur-Optimierungsvorschlag",
+  "description": "Ein Vorschlag von Claude Code. Das Tool wendet ihn auf eine Kopie der .vil an und rechnet alle Kennzahlen und Findings neu (partitur simulate). Dateien liegen in data/proposals/<id>.json.",
+  "type": "object",
+  "required": ["id", "title", "category", "rationale", "changes", "expected_effect", "risk"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^P-[0-9]{3,}$", "description": "Eindeutig, z. B. P-001"},
+    "title": {"type": "string", "minLength": 5, "maxLength": 120},
+    "category": {"enum": ["reachability", "completeness", "ergonomics", "conflict", "latency"]},
+    "rationale": {"type": "string", "description": "Begründung mit Bezug auf Findings/Kennzahlen"},
+    "addresses": {
+      "type": "array", "items": {"type": "string"},
+      "description": "IDs der Findings, die der Vorschlag adressiert (optional)"
+    },
+    "changes": {
+      "type": "array",
+      "description": "Tastenänderungen. 'from' muss dem aktuellen Keycode entsprechen.",
+      "items": {
+        "type": "object",
+        "required": ["layer", "row", "col", "from", "to"],
+        "additionalProperties": false,
+        "properties": {
+          "layer": {"type": "integer", "minimum": 0, "maximum": 15},
+          "row": {"type": "integer", "minimum": 0, "maximum": 7},
+          "col": {"type": "integer", "minimum": 0, "maximum": 4},
+          "from": {"type": "string"},
+          "to": {"type": "string"}
+        }
+      }
+    },
+    "tap_dance_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "index": {"type": "integer", "minimum": 0, "maximum": 63},
+          "value": {
+            "type": "array", "minItems": 5, "maxItems": 5,
+            "prefixItems": [{"type": "string"}, {"type": "string"}, {"type": "string"},
+                            {"type": "string"}, {"type": "integer", "minimum": 0}],
+            "description": "[on_tap, on_hold, on_double_tap, on_tap_hold, tapping_term_ms]"
+          }
+        }
+      }
+    },
+    "macro_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "index": {"type": "integer", "minimum": 0, "maximum": 31},
+          "value": {
+            "type": "array",
+            "items": {"type": "array", "minItems": 1},
+            "description": "Vial-Macro-Aktionen: [\"text\", \"…\"], [\"tap\", kc…], [\"down\", kc…], [\"up\", kc…], [\"delay\", ms]"
+          }
+        }
+      }
+    },
+    "combo_changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "index": {"type": "integer", "minimum": 0, "maximum": 31},
+          "value": {
+            "type": "array", "minItems": 5, "maxItems": 5, "items": {"type": "string"},
+            "description": "[k1, k2, k3, k4, output] – Keycodes wie auf L0 belegt (z. B. TD(2)), unbenutzte = KC_NO"
+          }
+        }
+      }
+    },
+    "expected_effect": {"type": "string"},
+    "risk": {"type": "string"},
+    "author": {"type": "string", "description": "z. B. Claude Code"},
+    "created": {"type": "string", "description": "ISO-Datum"}
+  }
+}

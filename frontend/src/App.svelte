@@ -3,11 +3,14 @@
   import KeyDetail from "./lib/KeyDetail.svelte";
   import DataPanel from "./lib/DataPanel.svelte";
   import AnalysisView from "./lib/AnalysisView.svelte";
+  import TypingView from "./lib/TypingView.svelte";
+  import ProposalsView from "./lib/ProposalsView.svelte";
   import { fetchHosts, fetchKeybrSummary, fetchLayout } from "./lib/api";
   import { LAYER_NAMES, layerHue } from "./lib/format";
   import type { HostInfo, KeyData, KeybrSummary, Layout } from "./lib/types";
 
-  type View = "grid" | "layer" | "analysis" | "data";
+  type View = "grid" | "layer" | "analysis" | "typing" | "proposals" | "data";
+  const VIEWS: View[] = ["grid", "layer", "analysis", "typing", "proposals", "data"];
 
   let hosts = $state<HostInfo[]>([]);
   let host = $state("us-intl");
@@ -17,7 +20,7 @@
   // Ansicht und Layer stehen im URL-Hash (#grid, #layer/7, #data), damit Links funktionieren.
   function parseHash(): { view: View; layer: number } {
     const [v, n] = location.hash.replace(/^#/, "").split("/");
-    const view: View = v === "layer" || v === "data" || v === "analysis" ? v : "grid";
+    const view: View = VIEWS.includes(v as View) ? (v as View) : "grid";
     return { view, layer: Math.max(0, Math.min(15, Number(n) || 0)) };
   }
   const initial = parseHash();
@@ -124,6 +127,10 @@
     <button class:active={view === "grid"} onclick={() => (view = "grid")}>Alle Layer</button>
     <button class:active={view === "layer"} onclick={() => (view = "layer")}>Einzeln</button>
     <button class:active={view === "analysis"} onclick={() => (view = "analysis")}>Analyse</button>
+    <button class:active={view === "typing"} onclick={() => (view = "typing")}>Tippdaten</button>
+    <button class:active={view === "proposals"} onclick={() => (view = "proposals")}
+      >Vorschläge</button
+    >
     <button class:active={view === "data"} onclick={() => (view = "data")}>Datei</button>
   </nav>
 
@@ -250,6 +257,10 @@
     </div>
   {:else if view === "analysis"}
     <AnalysisView {layout} {host} />
+  {:else if view === "typing"}
+    <TypingView {layout} {keybr} />
+  {:else if view === "proposals"}
+    <ProposalsView {layout} {host} />
   {:else}
     <DataPanel {layout} />
   {/if}

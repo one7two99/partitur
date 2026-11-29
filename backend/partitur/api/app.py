@@ -9,11 +9,22 @@ from typing import Annotated, Any
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 
+from ..engine.frequency import OWN, available_profiles, load_freq
 from ..engine.keybr import DEFAULT_LAYOUT, Filter, KeybrError
 from ..engine.profiles import list_hosts
+from ..engine.proposals import STATUSES, ProposalError, set_status
 from ..engine.render import render_all
-from ..engine.service import keybr_store, load_model, run_analysis
+from ..engine.service import (
+    keybr_store,
+    load_model,
+    paths,
+    proposals_overview,
+    run_analysis,
+    simulate_proposal,
+)
+from ..engine.typing import default_filters, heatmap, td_effect, trends, weaknesses
 from ..engine.vil import VilError
 
 app = FastAPI(title="Partitur", version="0.1.0")
@@ -43,12 +54,19 @@ def layout(host: str = "us-intl") -> dict[str, Any]:
     return _model(host).to_json()  # type: ignore[no-any-return]
 
 
+def _mix(de: float, en: float, shell: float, own: float) -> dict[str, float]:
+    m = {"de": de, "en": en, "shell": shell}
+    if own > 0:
+        m["own"] = own
+    return m
+
+
 @app.get("/api/analysis")
 def analysis(
-    host: str = "us-intl", de: float = 40, en: float = 30, shell: float = 30
+    host: str = "us-intl", de: float = 40, en: float = 30, shell: float = 30, own: float = 0
 ) -> dict[str, Any]:
     try:
-        return run_analysis(host, {"de": de, "en": en, "shell": shell})
+        return run_analysis(host, _mix(de, en, shell, own))
     except (VilError, FileNotFoundError) as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
 
@@ -96,6 +114,106 @@ def keybr_chars(
         return keybr_store().char_stats(_keybr_filter(layout, since, until, text_type, last))
     except KeybrError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+# --------------------------------------------------------------------------- Tippdaten
+
+
+def _tfilter(
+    layout: str, last: int | None, since: str | None, until: str | None, text_type: list[str] | None
+) -> Filter:
+    return Filter(
+        layout=None if layout == "all" else layout,
+        since=since,
+        until=until,
+        text_types=tuple(text_type or ()),
+        last_n=last,
+    )
+
+
+@app.get("/api/typing")
+def typing_data(
+    layout: str = DEFAULT_LAYOUT,
+    last: int | None = 1000,
+    since: str | None = None,
+    until: str | None = None,
+    text_type: Annotated[list[str] | None, Query()] = None,
+    bucket: str = "week",
+    chars: str = "",
+) -> dict[str, Any]:
+    """Heatmap, Schwachstellen, Trends und Tap-Dance-Effekt für einen Filter."""
+    try:
+        store = keybr_store()
+    except KeybrError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    model = load_model()
+    f = _tfilter(layout, last, since, until, text_type)
+    _, base = default_filters(last or 1000)
+    if bucket not in ("day", "week", "month"):
+        raise HTTPException(status_code=422, detail="bucket: day | week | month")
+    return {
+        "heatmap": heatmap(store, model, f),
+        "schwachstellen": weaknesses(store, model, f),
+        "trends": trends(
+            store,
+            model,
+            Filter(layout=f.layout, since=since, until=until, text_types=f.text_types),
+            list(chars),
+            bucket,
+        ),
+        "td_effekt": td_effect(store, model, f, base),
+    }
+
+
+# --------------------------------------------------------------------------- Korpus
+
+
+@app.get("/api/corpus")
+def corpus() -> dict[str, Any]:
+    profiles = []
+    for pid in available_profiles():
+        ft = load_freq(pid)
+        profiles.append({"id": pid, "name": ft.name, "own": pid == OWN})
+    return {"profiles": profiles, "own_available": OWN in available_profiles()}
+
+
+# --------------------------------------------------------------------------- Vorschläge
+
+
+@app.get("/api/proposals")
+def proposals(host: str = "us-intl") -> dict[str, Any]:
+    return proposals_overview(host)
+
+
+@app.get("/api/proposals/{pid}")
+def proposal(pid: str, host: str = "us-intl") -> dict[str, Any]:
+    if not pid.startswith("P-") or "/" in pid:
+        raise HTTPException(status_code=422, detail="ungültige ID")
+    try:
+        sim = simulate_proposal(pid, host)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except ProposalError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    from ..engine.proposals import load_state
+
+    st = load_state(paths().proposals).get(pid, {})
+    return {**sim, "status": st.get("status", "neu")}
+
+
+class StatusBody(BaseModel):
+    status: str
+
+
+@app.post("/api/proposals/{pid}/status")
+def proposal_status(pid: str, body: StatusBody) -> dict[str, Any]:
+    if not pid.startswith("P-") or "/" in pid:
+        raise HTTPException(status_code=422, detail="ungültige ID")
+    if body.status not in STATUSES:
+        raise HTTPException(status_code=422, detail=f"Status: {', '.join(STATUSES)}")
+    if not (paths().proposals / f"{pid}.json").exists():
+        raise HTTPException(status_code=404, detail=f"Vorschlag {pid} nicht gefunden")
+    return {"id": pid, **set_status(paths().proposals, pid, body.status)[pid]}
 
 
 # --------------------------------------------------------------------------- Frontend

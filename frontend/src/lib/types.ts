@@ -233,3 +233,149 @@ export interface Report {
     edges: NavEdge[];
   };
 }
+
+// ---------------------------------------------------------------- Tippdaten (GET /api/typing)
+
+export interface HeatKey {
+  char: string;
+  layer: number;
+  row: number;
+  col: number;
+  hand: string;
+  finger: string;
+  row_name: string;
+  type: string;
+  chars: string[];
+  hits: number;
+  misses: number;
+  ms: number | null;
+  error_rate: number;
+}
+
+export interface WeakKey {
+  char: string;
+  ms: number;
+  error_rate: number;
+  hits: number;
+  score: number;
+  finger: string;
+  hand: string;
+  row: string;
+  type: string;
+  layer: number;
+}
+
+export interface WeakGroup {
+  name: string;
+  chars: string;
+  ms: number;
+  error_rate: number;
+  hits: number;
+}
+
+export interface TypingData {
+  heatmap: { keys: HeatKey[]; unmapped: string[] };
+  schwachstellen: { keys: WeakKey[]; fingers: WeakGroup[]; rows: WeakGroup[]; types: WeakGroup[] };
+  trends: {
+    bucket: string;
+    overall: {
+      bucket: string;
+      start: string;
+      sessions: number;
+      wpm: number;
+      accuracy: number | null;
+      layout: string;
+    }[];
+    layout_switches: { layout: string; first: string }[];
+    filtered: {
+      buckets: string[];
+      series: Record<string, (number | null)[]>;
+      chars: Record<string, (number | null)[]>;
+    };
+  };
+  td_effekt: {
+    fazit: string[];
+    regression: { koeffizienten_ms: Record<string, number>; r2: number; n: number } | null;
+    gleicher_finger: {
+      gruppe: string;
+      td: string;
+      normal: string;
+      td_ms: number;
+      normal_ms: number;
+      differenz_ms: number;
+    }[];
+    aeren_vergleich: {
+      pro_art: Record<string, { faktor: number; zeichen: string }>;
+      pro_zeichen: {
+        char: string;
+        type: string;
+        jetzt_ms: number;
+        vorher_ms: number;
+        faktor: number;
+      }[];
+    } | null;
+  };
+}
+
+// ---------------------------------------------------------------- Vorschläge
+
+export type ProposalStatus = "neu" | "angenommen" | "abgelehnt";
+
+export interface ProposalItem {
+  id: string;
+  title: string;
+  category: string;
+  status: ProposalStatus;
+  file: string | null;
+  mtime: number | null;
+  gueltig?: boolean;
+  summary?: { vorher: Record<Severity, number>; nachher: Record<Severity, number> };
+  kosten_delta?: number | null;
+  fehler?: string;
+}
+
+export interface MetricDelta {
+  vorher: number | null;
+  nachher: number | null;
+  delta: number | null;
+}
+
+export interface Simulation {
+  proposal: {
+    id: string;
+    title: string;
+    category: string;
+    rationale: string;
+    expected_effect: string;
+    risk: string;
+    author?: string;
+    created?: string;
+    addresses?: string[];
+  };
+  status: ProposalStatus;
+  gueltig: boolean;
+  probleme: string[];
+  constraint_verstoesse: string[];
+  summary: { vorher: Record<Severity, number>; nachher: Record<Severity, number> };
+  kennzahlen: Record<string, Record<string, MetricDelta>>;
+  findings: {
+    neu: Finding[];
+    entfallen: Finding[];
+    geaendert: { id: string; vorher: string; nachher: string; severity: Severity[] }[];
+  };
+  vollstaendigkeit: Record<
+    string,
+    {
+      vorher: Record<string, number>;
+      nachher: Record<string, number>;
+      geaendert: {
+        name: string;
+        status: (string | null)[];
+        kosten: (number | null)[];
+        weg: string[] | null;
+      }[];
+    }
+  >;
+  geaenderte_tasten: { layer: number; row: number; col: number; vorher: string; nachher: string }[];
+  layout_nachher: Layout;
+}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import shutil
 from collections.abc import Iterator
 from pathlib import Path
@@ -51,3 +52,34 @@ def test_analysis(client: TestClient) -> None:
     assert j["mix"] == {"de": 0.5, "en": 0.5}
     assert {f["hypothesis"] for f in j["findings"] if f.get("hypothesis")} >= {"B1", "B5"}
     assert j["completeness"]["de"]["missing"] == 0
+
+
+def test_typing_and_proposals(client: TestClient, tmp_path: Path) -> None:
+    t = client.get("/api/typing", params={"layout": "all", "last": 0}).json()
+    assert {"heatmap", "schwachstellen", "trends", "td_effekt"} <= set(t)
+    assert client.get("/api/proposals").json() == {"proposals": [], "errors": []}
+    props = tmp_path / "proposals"
+    props.mkdir()
+    (props / "P-001.json").write_text(
+        json.dumps(
+            {
+                "id": "P-001",
+                "title": "° auf L1",
+                "category": "completeness",
+                "rationale": "r",
+                "expected_effect": "e",
+                "risk": "r",
+                "changes": [
+                    {"layer": 1, "row": 4, "col": 3, "from": "KC_NO", "to": "RSA(KC_SCOLON)"}
+                ],
+            }
+        )
+    )
+    lst = client.get("/api/proposals").json()["proposals"]
+    assert lst[0]["id"] == "P-001" and lst[0]["gueltig"] is True
+    sim = client.get("/api/proposals/P-001").json()
+    assert sim["status"] == "neu" and sim["geaenderte_tasten"][0]["nachher"] == "RSA(KC_SCOLON)"
+    r = client.post("/api/proposals/P-001/status", json={"status": "angenommen"})
+    assert r.json()["status"] == "angenommen"
+    assert client.post("/api/proposals/P-001/status", json={"status": "x"}).status_code == 422
+    assert client.get("/api/proposals/P-999").status_code == 404

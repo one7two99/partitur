@@ -33,6 +33,18 @@ class Paths:
     def keybr_cache(self) -> Path:
         return self.cache / "keybr.sqlite"
 
+    @property
+    def analysis(self) -> Path:
+        return self.data / "analysis"
+
+    @property
+    def proposals(self) -> Path:
+        return self.data / "proposals"
+
+    @property
+    def corpus(self) -> Path:
+        return self.data / "corpus"
+
 
 def paths() -> Paths:
     return Paths(data_dir())
@@ -85,3 +97,142 @@ def run_analysis(
         model = load_model(host, p)
         _ANALYSIS_CACHE[key] = analyze(model, mix, keybr_chars_recent())
     return _ANALYSIS_CACHE[key]
+
+
+# --------------------------------------------------------------------------- Tippdaten
+
+
+def typing_report(last_n: int = 1000) -> dict[str, object] | None:
+    """Heatmap, Schwachstellen und Tap-Dance-Effekt (Sweep-Ära); None ohne keybr-Daten."""
+    from .keybr import KeybrError
+    from .typing import default_filters, heatmap, td_effect, weaknesses
+
+    try:
+        store = keybr_store()
+    except KeybrError:
+        return None
+    model = load_model()
+    f, base = default_filters(last_n)
+    return {
+        "heatmap": heatmap(store, model, f),
+        "schwachstellen": weaknesses(store, model, f),
+        "td_effekt": td_effect(store, model, f, base),
+    }
+
+
+# --------------------------------------------------------------------------- Bundle
+
+
+def write_bundle(
+    host: str = "us-intl",
+    mix: dict[str, float] | None = None,
+    vil_path: Path | None = None,
+    graph: bool = False,
+) -> dict[str, object]:
+    """report.json + summary.md nach data/analysis schreiben."""
+    import json
+
+    from .analysis import generation_graph
+    from .reach import build_graph
+    from .summary import build_summary
+
+    model = load_model(host, vil_path)
+    report = dict(run_analysis(host, mix, vil_path))
+    typing = typing_report()
+    if typing:
+        report["tippdaten"] = typing
+    if graph:
+        wanted: set[str] = set()
+        for f in report["completeness"].values():  # type: ignore[attr-defined]
+            wanted |= {i["char"] for i in f["items"] if "char" in i}
+        report["generation_graph"] = generation_graph(build_graph(model, wanted))
+    props = proposals_overview(host, mix, simulate_all=False)
+    out = paths().analysis
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    (out / "summary.md").write_text(
+        build_summary(model, report, typing, props["proposals"]), encoding="utf-8"
+    )
+    return report
+
+
+# --------------------------------------------------------------------------- Vorschläge
+
+_SIM_CACHE: dict[tuple[object, ...], dict[str, object]] = {}
+
+
+def _proposal_file(pid: str) -> Path:
+    p = paths().proposals / (pid if pid.endswith(".json") else f"{pid}.json")
+    if not p.exists():
+        cand = Path(pid)
+        if cand.exists():
+            return cand
+        raise FileNotFoundError(f"Vorschlag {pid} nicht gefunden ({p})")
+    return p
+
+
+def simulate_proposal(
+    pid: str, host: str = "us-intl", mix: dict[str, float] | None = None
+) -> dict[str, object]:
+    from .proposals import load_proposal, simulate
+
+    path = _proposal_file(pid)
+    vil = find_input(paths().input)
+    key = (
+        str(path),
+        path.stat().st_mtime,
+        str(vil),
+        vil.stat().st_mtime,
+        host,
+        tuple(sorted((mix or {}).items())),
+    )
+    if key not in _SIM_CACHE:
+        if len(_SIM_CACHE) > 32:
+            _SIM_CACHE.clear()
+        model = load_model(host, vil)
+        before = run_analysis(host, mix, vil)
+        _SIM_CACHE[key] = simulate(
+            model,
+            load_proposal(path),
+            mix=mix,
+            keybr_chars=keybr_chars_recent(),
+            before_report=before,
+        )
+    return _SIM_CACHE[key]
+
+
+def proposals_overview(
+    host: str = "us-intl", mix: dict[str, float] | None = None, simulate_all: bool = True
+) -> dict[str, list[dict[str, object]]]:
+    from .proposals import list_proposals, load_state
+
+    folder = paths().proposals
+    if not folder.exists():
+        return {"proposals": [], "errors": []}
+    props, errors = list_proposals(folder)
+    state = load_state(folder)
+    out: list[dict[str, object]] = []
+    for p in props:
+        st = state.get(p.id, {})
+        item: dict[str, object] = {
+            "id": p.id,
+            "title": p.data["title"],
+            "category": p.data["category"],
+            "status": st.get("status", "neu"),
+            "status_geaendert": st.get("geaendert"),
+            "file": p.path.name if p.path else None,
+            "mtime": p.path.stat().st_mtime if p.path else None,
+        }
+        if simulate_all:
+            try:
+                sim = simulate_proposal(p.id, host, mix)
+                mixk = sim["kennzahlen"]["mix"]  # type: ignore[index]
+                item["gueltig"] = sim["gueltig"]
+                item["summary"] = sim["summary"]
+                item["kosten_delta"] = mixk["kosten_pro_zeichen"]["delta"]
+            except Exception as e:
+                item["fehler"] = str(e)
+        out.append(item)
+    return {"proposals": out, "errors": errors}  # type: ignore[dict-item]

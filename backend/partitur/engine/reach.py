@@ -23,7 +23,7 @@ from .model import KeyView, LayoutModel
 from .profiles import PhysKey
 
 # Zuschläge (in Effort-Einheiten; Home-Row-Zeigefinger-Tap = 1.0)
-STATE_EXTRA = {"tap": 0.0, "hold": 0.6, "double_tap": 0.9, "tap_hold": 1.2}
+STATE_EXTRA = {"tap": 0.0, "hold": 0.6, "double_tap": 0.9, "tap_hold": 1.2, "combo": 0.0}
 TRIGGER_BASE = 0.3
 LONG_TERM_EXTRA = 0.5  # Tapping Term ≥ 400 ms
 LOCK_EXTRA = 1.0  # einrastender Layer (DF/TG/TO) muss wieder verlassen werden
@@ -33,6 +33,8 @@ SAME_HAND = 0.4  # je gehaltener Taste auf derselben Hand wie die Zieltaste
 CHORD_EXTRA = 0.5  # je gehaltener Taste ab der zweiten
 DEAD_RESOLVE_EXTRA = 0.2
 COMPOSE_EXTRA = 0.1
+COMBO_BASE = 0.5
+COMBO_FACTOR = 0.6  # Tasten einer Combo werden gemeinsam gedrückt
 CUMBERSOME_COST = 5.0
 CUMBERSOME_HELD = 3
 MAX_WAYS = 6
@@ -82,13 +84,19 @@ class Trigger:
     term: int | None
     label: str
     cost: float
+    extra: tuple[tuple[int, int], ...] = ()  # weitere Tasten (Combo)
 
     @property
     def pos(self) -> tuple[int, int]:
         return (self.row, self.col)
 
+    @property
+    def positions(self) -> tuple[tuple[int, int], ...]:
+        return (self.pos, *self.extra)
+
     def to_json(self) -> dict[str, Any]:
         return {
+            "extra": [list(x) for x in self.extra],
             "layer": self.layer,
             "row": self.row,
             "col": self.col,
@@ -113,6 +121,10 @@ class AccessPath:
         """Während des Tippens gehaltene Trigger (nach einem Einrasten ist alles losgelassen)."""
         last_lock = max((i for i, t in enumerate(self.triggers) if t.op in LOCK_OPS), default=-1)
         return tuple(t for t in self.triggers[last_lock + 1 :] if t.held)
+
+    @property
+    def held_positions(self) -> tuple[tuple[int, int], ...]:
+        return tuple(x for t in self.held for x in t.positions)
 
     @property
     def lock(self) -> bool:
@@ -194,10 +206,11 @@ class Way:
     steps_after: tuple[str, ...] = ()
     prefix: Way | None = None  # bei compose: der Tottasten-Weg davor
     flags: list[str] = field(default_factory=list)
+    combo_keys: tuple[tuple[int, int], ...] = ()  # weitere Tasten einer Combo
 
     @property
     def held_count(self) -> int:
-        return len(self.access.held) + len(self.mods)
+        return len(self.access.held_positions) + len(self.mods)
 
     @property
     def cumbersome(self) -> bool:
@@ -210,6 +223,7 @@ class Way:
             tuple(sorted((m.mod, m.pos) for m in self.mods)),
             (self.final.layer, self.final.row, self.final.col, self.final.state),
             self.prefix.signature() if self.prefix else None,
+            self.combo_keys,
         )
 
     def steps(self) -> list[str]:
@@ -226,6 +240,7 @@ class Way:
             "hold": "halte",
             "double_tap": "doppeltippe",
             "tap_hold": "tippe+halte",
+            "combo": "drücke gleichzeitig",
         }[self.final.state]
         hand = {"L": ", links", "R": ", rechts"}.get(self.final.hand, "")
         out.append(f"{state} {self.final.label} (L{self.final.layer}{hand})")
@@ -238,8 +253,9 @@ class Way:
         if self.prefix is not None:
             ks += self.prefix.keys()
         ks += [
-            {"layer": t.layer, "row": t.row, "col": t.col, "role": "trigger"}
+            {"layer": t.layer, "row": r, "col": c, "role": "trigger"}
             for t in self.access.triggers
+            for r, c in t.positions
         ]
         ks += [{"layer": m.layer, "row": m.row, "col": m.col, "role": "mod"} for m in self.mods]
         ks.append(
@@ -250,6 +266,10 @@ class Way:
                 "role": "final",
             }
         )
+        ks += [
+            {"layer": self.final.layer, "row": r, "col": c, "role": "final"}
+            for r, c in self.combo_keys
+        ]
         return ks
 
     def to_json(self) -> dict[str, Any]:
@@ -315,6 +335,7 @@ class _Builder:
         self.level3 = model.host.level3_key
         self.phys = {k.pos: k for k in self.kb.keys}
         self.ways: dict[str, list[Way]] = {}
+        self._combos: list[dict[str, Any]] | None = None
 
     # ---------------------------------------------------------------- Hilfen
 
@@ -354,8 +375,38 @@ class _Builder:
         for _ in range(max_depth):
             nxt: list[AccessPath] = []
             for p in frontier:
-                held_pos = {t.pos for t in p.held}
-                held_fingers = {self.finger(t.pos) for t in p.held}
+                held_pos = set(p.held_positions)
+                held_fingers = {self.finger(x) for x in p.held_positions}
+                if not p.triggers:
+                    for cb in self.combos():
+                        o = cb["output"]
+                        if o.kind != "layer" or o.layer is None or o.layer == 0:
+                            continue
+                        op = o.layer_op or "MO"
+                        held = op in HOLD_OPS
+                        first, *rest = cb["positions"]
+                        trig = Trigger(
+                            0,
+                            first[0],
+                            first[1],
+                            "combo",
+                            o.layer,
+                            op,
+                            held,
+                            None,
+                            cb["label"],
+                            cb["cost"] + (LOCK_EXTRA if op in LOCK_OPS else 0.0),
+                            tuple(rest),
+                        )
+                        layers_c: tuple[int, ...] = (
+                            (o.layer,) if op in ("DF", "TO", "PDF") else (0, o.layer)
+                        )
+                        new_c = AccessPath(o.layer, (trig,), layers_c, trig.cost)
+                        key_c = (o.layer, ((0, first, "combo"),))
+                        if key_c not in seen:
+                            seen.add(key_c)
+                            paths.setdefault(o.layer, []).append(new_c)
+                            nxt.append(new_c)
                 for pk in self.kb.keys:
                     if pk.pos in held_pos:
                         continue
@@ -417,11 +468,82 @@ class _Builder:
             ps.sort(key=lambda a: a.cost)
         return paths
 
+    # ---------------------------------------------------------------- Combos
+
+    def combos(self) -> list[dict[str, Any]]:
+        """Belegte Combos mit physischen Positionen auf L0 (Keycodes wie dort belegt)."""
+        if self._combos is not None:
+            return self._combos
+        out: list[dict[str, Any]] = []
+        for c in self.m.vil.combos:
+            if c.is_empty:
+                continue
+            positions: list[tuple[int, int]] = []
+            for a in c.keys:
+                kv = next((k for k in self.m.layers[0] if k.raw == a.raw), None)
+                if kv is None:
+                    positions = []
+                    break
+                positions.append((kv.row, kv.col))
+            if len(positions) < 2 or len(set(positions)) != len(positions):
+                continue
+            fingers = [self.finger(x) for x in positions]
+            ok = True
+            for i in range(len(positions)):
+                for j in range(i + 1, len(positions)):
+                    if fingers[i] == fingers[j]:
+                        a_, b_ = self.phys[positions[i]], self.phys[positions[j]]
+                        if abs(a_.x - b_.x) > 1.1 or abs(a_.y - b_.y) > 1.1:
+                            ok = False  # gleicher Finger, nicht benachbart
+            if not ok:
+                continue
+            cost = COMBO_BASE + COMBO_FACTOR * sum(
+                self.kb.tap_effort(self.phys[x]) for x in positions
+            )
+            names = "+".join(self.key_label(x) for x in positions)
+            out.append(
+                {
+                    "index": c.index,
+                    "positions": positions,
+                    "cost": cost,
+                    "label": f"Combo {names}",
+                    "action": c.output,
+                    "output": describe(c.output, self.host, macros=self.m.vil.macros),
+                }
+            )
+        self._combos = out
+        return out
+
+    def build_combo_ways(self, root: AccessPath) -> None:
+        for cb in self.combos():
+            o = cb["output"]
+            if o.kind in ("layer", "none", "transparent", "unknown"):
+                continue
+            first, *rest = cb["positions"]
+            pk = self.phys[first]
+            final = KeyRef(0, first[0], first[1], "combo", cb["label"], pk.hand)
+            breakdown = {"combo": cb["cost"]}
+            for t in self.output_targets(o, ()):
+                self.add(
+                    Way(
+                        t,
+                        o,
+                        root,
+                        (),
+                        final,
+                        cb["cost"],
+                        breakdown,
+                        kind="combo",
+                        combo_keys=tuple(rest),
+                        flags=["combo"],
+                    )
+                )
+
     # ---------------------------------------------------------------- Modifier-Quellen
 
     def mod_sources(self, p: AccessPath) -> dict[str, list[ModSource]]:
-        held_pos = {t.pos for t in p.held}
-        held_fingers = {self.finger(t.pos) for t in p.held}
+        held_pos = set(p.held_positions)
+        held_fingers = {self.finger(x) for x in p.held_positions}
         layers_to_scan = [p.layers[0]]
         if p.layers[-1] != p.layers[0]:
             layers_to_scan.append(p.layers[-1])
@@ -488,8 +610,8 @@ class _Builder:
         dead_ways: list[Way] = []
         for paths in access.values():
             for p in paths:
-                held_pos = {t.pos for t in p.held}
-                held_fingers = {self.finger(t.pos) for t in p.held}
+                held_pos = set(p.held_positions)
+                held_fingers = {self.finger(x) for x in p.held_positions}
                 sources = self.mod_sources(p)
                 for pk in self.kb.keys:
                     if pk.pos in held_pos or self.finger(pk.pos) in held_fingers:
@@ -526,8 +648,8 @@ class _Builder:
             "media",
             "mouse",
         )
-        held_pos = {t.pos for t in p.held} | {pk.pos}
-        held_fingers = {self.finger(t.pos) for t in p.held} | {self.finger(pk.pos)}
+        held_pos = set(p.held_positions) | {pk.pos}
+        held_fingers = {self.finger(x) for x in p.held_positions} | {self.finger(pk.pos)}
         final = KeyRef(
             kv.layer,
             pk.row,
@@ -580,7 +702,7 @@ class _Builder:
                 for sub in _subcombos(combo)
             ):
                 continue
-            held_keys = [*(t.pos for t in p.held), *(c.pos for c in chosen)]
+            held_keys = [*p.held_positions, *(c.pos for c in chosen)]
             same_hand = sum(1 for hp in held_keys if self.phys[hp].hand == pk.hand) * SAME_HAND
             chord = CHORD_EXTRA * max(0, len(held_keys) - 1)
             mod_cost = sum(c.cost for c in chosen)
@@ -686,6 +808,7 @@ def build_graph(model: LayoutModel, wanted_chars: Iterable[str] = ()) -> Graph:
     )
     space_cost = model.keyboard.tap_effort(space_key.phys) if space_key else 1.5
     dead_ways = b.build_direct(access, space_cost)
+    b.build_combo_ways(access[0][0])
     wanted = {char_target(c) for c in wanted_chars}
     b.build_compose(dead_ways, wanted)
     totals = {}

@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-from .profiles import home_dir
+from .profiles import data_dir, home_dir
 
 PROFILES = ("de", "en", "shell")
+OWN = "own"  # eigenes Korpus (Opt-in, data/cache/corpus_own.json)
 DEFAULT_MIX = {"de": 0.4, "en": 0.3, "shell": 0.3}
 
 
@@ -22,10 +24,24 @@ class FreqTable:
     sources: Any
 
 
-@lru_cache(maxsize=8)
+def own_path() -> Path:
+    return data_dir() / "cache" / "corpus_own.json"
+
+
+def available_profiles() -> tuple[str, ...]:
+    return (*PROFILES, OWN) if own_path().exists() else PROFILES
+
+
 def load_freq(pid: str) -> FreqTable:
-    path = home_dir() / "profiles" / "frequencies" / f"{pid}.json"
-    raw = json.loads(path.read_text(encoding="utf-8"))
+    if pid == OWN:
+        p = own_path()
+        return _load(str(p), p.stat().st_mtime)
+    return _load(str(home_dir() / "profiles" / "frequencies" / f"{pid}.json"), 0.0)
+
+
+@lru_cache(maxsize=16)
+def _load(path_str: str, _mtime: float) -> FreqTable:
+    raw = json.loads(Path(path_str).read_text(encoding="utf-8"))
     tc, tb = raw["total_chars"], raw["total_bigrams"]
     return FreqTable(
         id=raw["id"],
@@ -37,7 +53,8 @@ def load_freq(pid: str) -> FreqTable:
 
 
 def normalize_mix(mix: dict[str, float] | None) -> dict[str, float]:
-    mix = {k: max(0.0, float(v)) for k, v in (mix or DEFAULT_MIX).items() if k in PROFILES}
+    avail = available_profiles()
+    mix = {k: max(0.0, float(v)) for k, v in (mix or DEFAULT_MIX).items() if k in avail}
     total = sum(mix.values())
     if total <= 0:
         return dict(DEFAULT_MIX)
