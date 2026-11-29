@@ -78,10 +78,11 @@ class Output:
     layer_op: str | None = None
     macro: int | None = None
     uncertain: bool = False
+    key: str | None = None  # Basis-Keycode (kanonischer Name), falls es einer ist
 
     def to_json(self) -> dict[str, object]:
         d: dict[str, object] = {"kind": self.kind, "label": self.label}
-        for k in ("text", "detail", "dead", "layer", "layer_op", "macro"):
+        for k in ("text", "detail", "dead", "layer", "layer_op", "macro", "key"):
             v = getattr(self, k)
             if v not in (None, ""):
                 d[k] = v
@@ -110,7 +111,7 @@ def emit_basic(key: BasicDef, mods: frozenset[str], host: HostProfile) -> Output
     if key.category == "modifier":
         m = MOD_KEY[key.name]
         lab = mods_label(frozenset({m}))
-        return Output("modifier", lab, detail=key.name, mods=frozenset({m}) | mods)
+        return Output("modifier", lab, detail=key.name, mods=frozenset({m}) | mods, key=key.name)
     level, rest = _level(host, mods)
     levels = host.keys.get(key.xkb) if key.xkb else None
 
@@ -122,7 +123,7 @@ def emit_basic(key: BasicDef, mods: frozenset[str], host: HostProfile) -> Output
         else:
             base = key.label
         lab = f"{mods_label(mods)}+{base}"
-        return Output("shortcut", lab, detail=lab, mods=mods)
+        return Output("shortcut", lab, detail=lab, mods=mods, key=key.name)
 
     if levels is not None:
         v = levels[level]
@@ -136,28 +137,31 @@ def emit_basic(key: BasicDef, mods: frozenset[str], host: HostProfile) -> Output
                 dead=v["dead"],
                 detail=f"Tottaste {v['dead']} (+Space = {lit})",
                 mods=mods,
+                key=key.name,
             )
         if isinstance(v, str):
-            return Output("char", _char_label(v), text=v, mods=mods)
-        return Output("none", "", detail=f"{key.name}: keine Belegung auf Ebene {level}")
+            return Output("char", _char_label(v), text=v, mods=mods, key=key.name)
+        return Output(
+            "none", "", detail=f"{key.name}: keine Belegung auf Ebene {level}", key=key.name
+        )
 
     kind = {"mouse": "mouse", "media": "media"}.get(key.category, "function")
     if key.name == "KC_ENTER":
         return (
-            Output("char", "Enter", text="\n", mods=mods)
+            Output("char", "Enter", text="\n", mods=mods, key=key.name)
             if not mods
-            else Output("shortcut", f"{mods_label(mods)}+Enter", mods=mods)
+            else Output("shortcut", f"{mods_label(mods)}+Enter", mods=mods, key=key.name)
         )
     if key.name == "KC_TAB":
         return (
-            Output("char", "Tab", text="\t", mods=mods)
+            Output("char", "Tab", text="\t", mods=mods, key=key.name)
             if not mods
-            else Output("shortcut", f"{mods_label(mods)}+Tab", mods=mods)
+            else Output("shortcut", f"{mods_label(mods)}+Tab", mods=mods, key=key.name)
         )
     if mods:
         lab = f"{mods_label(mods)}+{key.label}"
-        return Output("shortcut", lab, detail=lab, mods=mods)
-    return Output(kind, key.label, detail=key.name)
+        return Output("shortcut", lab, detail=lab, mods=mods, key=key.name)
+    return Output(kind, key.label, detail=key.name, key=key.name)
 
 
 def describe(
@@ -217,6 +221,7 @@ def describe(
             "firmware" if action.category == "firmware" else action.category,
             action.label,
             detail=action.name,
+            key=action.name,
         )
     if isinstance(action, Unknown):
         return Output("unknown", f"?{action.raw}", detail=action.reason)

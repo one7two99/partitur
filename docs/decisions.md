@@ -34,3 +34,26 @@ Annahmen, die beim Bauen getroffen wurden.
 - **Firmware** (aus dem Cadence-Repo, `rules.mk`): `CAPS_WORD_ENABLE = no`,
   `REPEAT_KEY_ENABLE = yes`, `ALT_REPEAT_KEY_ENABLE = yes`. Relevant für die
   Vollständigkeitsprüfung in Phase 2.
+
+## Annahmen (Phase 2)
+
+- **Kostenmodell** (`engine/reach.py`, Einheiten: Home-Row-Zeigefinger-Tap = 1.0):
+  Position (Effort-Grid) + Tap-Dance-Zustand (Hold +0.6, Double-Tap +0.9, Tap-Hold +1.2)
+  + Layer-Zugang (0.3 + Hold-Aufwand des Fingers, Tapping Term ≥ 400 ms +0.5,
+  Einrasten +1.0) + Modifier (0.3 + Hold-Aufwand, per Tap-Dance +0.2)
+  + gleiche Hand wie die Zieltaste (+0.4 je gehaltene Taste) + Akkord (+0.5 je gehaltene
+  Taste ab der zweiten) + Tottasten-Auflösung (Space-Tap +0.2) bzw. Komposition.
+- **„Umständlich“** = Kosten > 5 oder ≥ 3 gleichzeitig gehaltene Tasten.
+- **Unmöglich** (verworfen): Zieltaste = gehaltene Taste oder derselbe Finger hält und tippt.
+  Ein Daumen bedient nie zwei Tasten gleichzeitig.
+- **Modifier-Quellen**: Home-Row-Mods des Default-Layers (vor dem Layer-Trigger gehalten)
+  und Modifier-Tasten auf dem aktiven Layer. Bei mehreren Quellen gewinnt die günstigste,
+  bevorzugt auf der Gegenhand.
+- **AltGr** zählt bei Shortcuts nicht als Alt (unter `us(intl)` ist RAlt = AltGr).
+- **Layer-Zugang** wird bis Tiefe 2 gesucht; nach einem Einrasten (DF/TO) gelten die
+  vorherigen Holds als losgelassen.
+- **Kennzahlen** nutzen pro Zeichen den günstigsten Weg. Wer `'` über die Basis-Tottaste
+  tippt, hat in der Praxis mehr Tottasten-Auflösungen, als die Kennzahl zeigt.
+- **Tap-Dance-Latenz**: Vial-Tap-Dances entscheiden nach Ablauf des Tapping Terms oder
+  bei Unterbrechung durch die nächste Taste. Das Tool misst keine Latenz, es meldet die
+  Konstellation und stellt keybr-Werte daneben.

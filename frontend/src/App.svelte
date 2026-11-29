@@ -2,11 +2,12 @@
   import Keyboard from "./lib/Keyboard.svelte";
   import KeyDetail from "./lib/KeyDetail.svelte";
   import DataPanel from "./lib/DataPanel.svelte";
+  import AnalysisView from "./lib/AnalysisView.svelte";
   import { fetchHosts, fetchKeybrSummary, fetchLayout } from "./lib/api";
   import { LAYER_NAMES, layerHue } from "./lib/format";
   import type { HostInfo, KeyData, KeybrSummary, Layout } from "./lib/types";
 
-  type View = "grid" | "layer" | "data";
+  type View = "grid" | "layer" | "analysis" | "data";
 
   let hosts = $state<HostInfo[]>([]);
   let host = $state("us-intl");
@@ -16,7 +17,7 @@
   // Ansicht und Layer stehen im URL-Hash (#grid, #layer/7, #data), damit Links funktionieren.
   function parseHash(): { view: View; layer: number } {
     const [v, n] = location.hash.replace(/^#/, "").split("/");
-    const view: View = v === "layer" || v === "data" ? v : "grid";
+    const view: View = v === "layer" || v === "data" || v === "analysis" ? v : "grid";
     return { view, layer: Math.max(0, Math.min(15, Number(n) || 0)) };
   }
   const initial = parseHash();
@@ -58,7 +59,8 @@
 
   $effect(() => {
     const h = view === "layer" ? `#layer/${current}` : `#${view}`;
-    if (location.hash !== h) history.replaceState(null, "", h);
+    if (location.hash !== h && !location.hash.startsWith(h + "/"))
+      history.replaceState(null, "", h);
   });
 
   function openLayer(n: number) {
@@ -80,6 +82,7 @@
   <nav class="tabs" aria-label="Ansicht">
     <button class:active={view === "grid"} onclick={() => (view = "grid")}>Alle Layer</button>
     <button class:active={view === "layer"} onclick={() => (view = "layer")}>Einzeln</button>
+    <button class:active={view === "analysis"} onclick={() => (view = "analysis")}>Analyse</button>
     <button class:active={view === "data"} onclick={() => (view = "data")}>Datei</button>
   </nav>
 
@@ -184,6 +187,8 @@
         </aside>
       {/if}
     </div>
+  {:else if view === "analysis"}
+    <AnalysisView {layout} {host} />
   {:else}
     <DataPanel {layout} />
   {/if}

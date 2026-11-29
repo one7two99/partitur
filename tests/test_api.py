@@ -44,3 +44,10 @@ def test_keybr(client: TestClient) -> None:
     assert s["total_sessions"] == 5 and s["filtered"]["sessions"] == 3
     chars = client.get("/api/keybr/chars", params={"layout": "all"}).json()
     assert {c["char"] for c in chars} >= {" ", "a", "e"}
+
+
+def test_analysis(client: TestClient) -> None:
+    j = client.get("/api/analysis", params={"de": 50, "en": 50, "shell": 0}).json()
+    assert j["mix"] == {"de": 0.5, "en": 0.5}
+    assert {f["hypothesis"] for f in j["findings"] if f.get("hypothesis")} >= {"B1", "B5"}
+    assert j["completeness"]["de"]["missing"] == 0

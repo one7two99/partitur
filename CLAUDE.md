@@ -13,13 +13,17 @@ Analyse-Dashboard für Philipps Cadence-Layout (Ferris Sweep, Vial). Auftrag und
 ## Struktur
 
 ```
-backend/partitur/engine/   Analyse-Library (keycodes, vil, host, model, render, keybr, profiles)
+backend/partitur/engine/   Analyse-Library: keycodes, vil, host, model, render, keybr, profiles,
+                           reach (Erzeugungsgraph), findings, analysis, frequency, charsets,
+                           constraints
 backend/partitur/api/      FastAPI (JSON unter /api, Frontend unter /)
 backend/partitur/cli/      CLI `partitur` (dieselbe Engine)
 frontend/                  Vite + Svelte 5 + TypeScript, SVG-Rendering
 profiles/keyboard/         physisches Modell + Effort-Grid (ferris_sweep.yaml)
 profiles/host/             Host-Layouts (generiert, nicht von Hand ändern)
 profiles/vial/             QMK-Settings-IDs -> Klarnamen
+profiles/charsets/         Referenz-Zeichensätze DE/EN, Funktionen, Shortcuts
+profiles/frequencies/      Zeichen-/Bigramm-Häufigkeiten (Quellen: docs/data-sources.md)
 config/constraints.yaml    bewusste Designentscheidungen (locked = für Vorschläge tabu)
 scripts/                   Entwickler-Skripte (laufen auf dem Host, nicht im Container)
 tests/fixtures/            echte .vil (uid = Dummy), Golden-Render, synthetische keybr-Daten
@@ -36,6 +40,7 @@ uv run mypy                               # strict
 uv run partitur check                     # .vil prüfen (0 unbekannte Keycodes erwartet)
 uv run partitur render [--layer N]        # Text-Raster
 uv run partitur keybr-stats --chars --last 1000
+uv run partitur analyze [--mix 40/30/30] [--graph] [-v]   # -> data/analysis/report.json
 uv run partitur serve --port 8000         # API + gebautes Frontend
 
 cd frontend && npm ci && npm run dev      # Dev-Server, Proxy /api -> 127.0.0.1:8000
@@ -45,6 +50,7 @@ docker compose up -d --build              # http://127.0.0.1:8090
 docker compose run --rm partitur check    # CLI ohne lokale Installation
 
 uv run --no-project --with pyyaml python3 scripts/gen_host_profiles.py   # Host-Profile neu erzeugen
+uv run python scripts/gen_frequencies.py [de] [en] [shell]               # Häufigkeiten (Netz nötig)
 ```
 
 ## Konventionen
@@ -57,5 +63,7 @@ uv run --no-project --with pyyaml python3 scripts/gen_host_profiles.py   # Host-
 - Golden-File `tests/fixtures/golden_render_us-intl.txt` nur bewusst neu erzeugen
   (`uv run partitur render --vil tests/fixtures/cadence_v1_12_3.vil > …`) und den Diff prüfen.
 - Constraints aus `config/constraints.yaml` respektieren; `locked: true` nie per Vorschlag ändern.
+- Anhang B der Work-Order ist Testfall (`tests/test_analysis.py`): Jede Hypothese muss als
+  Finding mit `hypothesis: "B<n>"` erscheinen.
 - Python: ruff (Zeilenlänge 100) + mypy strict. Frontend: eslint + prettier + svelte-check.
 - Gepinnte Versionen (pyproject/uv.lock, package-lock, Docker-Basisimages).

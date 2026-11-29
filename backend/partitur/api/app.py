@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from ..engine.keybr import DEFAULT_LAYOUT, Filter, KeybrError
 from ..engine.profiles import list_hosts
 from ..engine.render import render_all
-from ..engine.service import keybr_store, load_model
+from ..engine.service import keybr_store, load_model, run_analysis
 from ..engine.vil import VilError
 
 app = FastAPI(title="Partitur", version="0.1.0")
@@ -41,6 +41,16 @@ def hosts() -> list[dict[str, Any]]:
 @app.get("/api/layout")
 def layout(host: str = "us-intl") -> dict[str, Any]:
     return _model(host).to_json()  # type: ignore[no-any-return]
+
+
+@app.get("/api/analysis")
+def analysis(
+    host: str = "us-intl", de: float = 40, en: float = 30, shell: float = 30
+) -> dict[str, Any]:
+    try:
+        return run_analysis(host, {"de": de, "en": en, "shell": shell})
+    except (VilError, FileNotFoundError) as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
 
 
 @app.get("/api/layout/text")

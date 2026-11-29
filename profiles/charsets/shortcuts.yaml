@@ -1,0 +1,39 @@
+# Wichtige Tastenkombinationen. mods logisch: ctrl, shift, alt, gui
+# (alt = linkes Alt; unter us-intl ist rechtes Alt AltGr und zählt nicht als Alt).
+id: shortcuts
+name: Shortcuts
+items:
+  - {label: Ctrl+C, group: Bearbeiten, mods: [ctrl], key: KC_C}
+  - {label: Ctrl+V, group: Bearbeiten, mods: [ctrl], key: KC_V}
+  - {label: Ctrl+X, group: Bearbeiten, mods: [ctrl], key: KC_X}
+  - {label: Ctrl+Z, group: Bearbeiten, mods: [ctrl], key: KC_Z}
+  - {label: Ctrl+A, group: Bearbeiten, mods: [ctrl], key: KC_A}
+  - {label: Ctrl+S, group: Bearbeiten, mods: [ctrl], key: KC_S}
+  - {label: Ctrl+F, group: Bearbeiten, mods: [ctrl], key: KC_F}
+  - {label: Ctrl+W, group: Bearbeiten, mods: [ctrl], key: KC_W}
+  - {label: Ctrl+T, group: Bearbeiten, mods: [ctrl], key: KC_T}
+  - {label: Ctrl+Shift+C, group: Terminal, mods: [ctrl, shift], key: KC_C}
+  - {label: Ctrl+Shift+V, group: Terminal, mods: [ctrl, shift], key: KC_V}
+  - {label: Ctrl+R, group: Shell, mods: [ctrl], key: KC_R}
+  - {label: Ctrl+D, group: Shell, mods: [ctrl], key: KC_D}
+  - {label: Ctrl+L, group: Shell, mods: [ctrl], key: KC_L}
+  - {label: Alt+Tab, group: System, mods: [alt], key: KC_TAB}
+  - {label: Gui+1, group: Fenster (L8), mods: [gui], key: KC_1}
+  - {label: Gui+2, group: Fenster (L8), mods: [gui], key: KC_2}
+  - {label: Gui+3, group: Fenster (L8), mods: [gui], key: KC_3}
+  - {label: Gui+4, group: Fenster (L8), mods: [gui], key: KC_4}
+  - {label: Gui+5, group: Fenster (L8), mods: [gui], key: KC_5}
+  - {label: Gui+6, group: Fenster (L8), mods: [gui], key: KC_6}
+  - {label: Gui+7, group: Fenster (L8), mods: [gui], key: KC_7}
+  - {label: Gui+8, group: Fenster (L8), mods: [gui], key: KC_8}
+  - {label: Gui+9, group: Fenster (L8), mods: [gui], key: KC_9}
+  - {label: Gui+0, group: Fenster (L8), mods: [gui], key: KC_0}
+  - {label: Shift+Gui+1, group: Fenster (L8), mods: [shift, gui], key: KC_1}
+  - {label: Shift+Gui+0, group: Fenster (L8), mods: [shift, gui], key: KC_0}
+  - {label: Shift+Gui+Q, group: Fenster (L8), mods: [shift, gui], key: KC_Q}
+  - {label: Gui+Space, group: Fenster (L8), mods: [gui], key: KC_SPACE}
+  - {label: Gui+F, group: Fenster (L8), mods: [gui], key: KC_F}
+  - {label: Gui+←, group: Fenster (L8), mods: [gui], key: KC_LEFT}
+  - {label: Gui+→, group: Fenster (L8), mods: [gui], key: KC_RIGHT}
+  - {label: Shift+Gui+←, group: Fenster (L8), mods: [shift, gui], key: KC_LEFT}
+  - {label: Shift+Gui+→, group: Fenster (L8), mods: [shift, gui], key: KC_RIGHT}

@@ -8,8 +8,11 @@
     compact?: boolean;
     selected?: { row: number; col: number } | null;
     onselect?: (key: KeyData) => void;
+    /** Hervorhebung: "row,col" -> Rolle (trigger | mod | final | finding) */
+    highlight?: Record<string, string>;
   }
-  let { layer, phys, compact = false, selected = null, onselect }: Props = $props();
+  let { layer, phys, compact = false, selected = null, onselect, highlight = {} }: Props = $props();
+  const hasHighlight = $derived(Object.keys(highlight).length > 0);
 
   const U = 58;
   const KEY = 0.9 * U;
@@ -83,6 +86,8 @@
         class:dead={tap?.kind === "dead"}
         class:trns={!!origin}
         class:selected={isSel}
+        class:dim={hasHighlight && !highlight[`${k.row},${k.col}`]}
+        data-role={highlight[`${k.row},${k.col}`] ?? null}
         class:unknown={(k.unknown?.length ?? 0) > 0}
         role="button"
         tabindex={compact ? -1 : 0}
@@ -167,6 +172,28 @@
   .selected rect {
     stroke: var(--accent);
     stroke-width: 3;
+  }
+  .dim {
+    opacity: 0.3;
+  }
+  [data-role] rect {
+    stroke-width: 3.5;
+  }
+  [data-role="final"] rect {
+    stroke: var(--hl-final);
+    fill: var(--hl-final-bg);
+  }
+  [data-role="trigger"] rect {
+    stroke: var(--hl-trigger);
+    fill: var(--hl-trigger-bg);
+  }
+  [data-role="mod"] rect {
+    stroke: var(--hl-mod);
+    fill: var(--hl-mod-bg);
+  }
+  [data-role="finding"] rect {
+    stroke: var(--warn);
+    fill: var(--warn-bg);
   }
   text {
     text-anchor: middle;

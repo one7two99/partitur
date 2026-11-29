@@ -1,4 +1,4 @@
-import type { HostInfo, KeybrSummary, Layout } from "./types";
+import type { HostInfo, KeybrSummary, Layout, Report } from "./types";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path);
@@ -18,3 +18,7 @@ export const fetchHosts = () => get<HostInfo[]>("/api/hosts");
 export const fetchLayout = (host: string) =>
   get<Layout>(`/api/layout?host=${encodeURIComponent(host)}`);
 export const fetchKeybrSummary = () => get<KeybrSummary>("/api/keybr/summary");
+export const fetchAnalysis = (host: string, mix: { de: number; en: number; shell: number }) =>
+  get<Report>(
+    `/api/analysis?host=${encodeURIComponent(host)}&de=${mix.de}&en=${mix.en}&shell=${mix.shell}`,
+  );

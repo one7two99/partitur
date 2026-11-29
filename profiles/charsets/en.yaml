@@ -1,0 +1,8 @@
+# Referenz: alle druckbaren ASCII-Zeichen (US-Tastatur).
+id: en
+name: Englisch (US-ASCII)
+groups:
+  Kleinbuchstaben: "abcdefghijklmnopqrstuvwxyz"
+  Großbuchstaben: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  Ziffern: "0123456789"
+  Satzzeichen: " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"

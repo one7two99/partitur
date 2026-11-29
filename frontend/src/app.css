@@ -21,6 +21,12 @@
   --code-bg: #f0eee8;
   --chip-l: 45%;
   --chip-fg: #ffffff;
+  --hl-final: #c2410c;
+  --hl-final-bg: #ffedd5;
+  --hl-trigger: #1d4ed8;
+  --hl-trigger-bg: #dbeafe;
+  --hl-mod: #15803d;
+  --hl-mod-bg: #dcfce7;
   --mono: "JetBrains Mono", "Fira Code", ui-monospace, "DejaVu Sans Mono", monospace;
   color-scheme: light dark;
 }
@@ -48,6 +54,12 @@
     --code-bg: #232a37;
     --chip-l: 62%;
     --chip-fg: #10131a;
+    --hl-final: #fb923c;
+    --hl-final-bg: #4a2a12;
+    --hl-trigger: #60a5fa;
+    --hl-trigger-bg: #172a4a;
+    --hl-mod: #4ade80;
+    --hl-mod-bg: #12361f;
   }
 }
 * {

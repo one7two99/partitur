@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ..engine.keybr import DEFAULT_LAYOUT, Filter, KeybrError
 from ..engine.render import render_all, render_layer
-from ..engine.service import keybr_store, load_model, paths
+from ..engine.service import keybr_store, load_model, paths, run_analysis
 from ..engine.vil import VilError
 
 
@@ -86,6 +86,53 @@ def cmd_keybr_stats(a: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_mix(s: str | None) -> dict[str, float] | None:
+    if not s:
+        return None
+    vals = [float(x) for x in s.split("/")]
+    if len(vals) != 3:
+        raise SystemExit("--mix erwartet DE/EN/Shell, z. B. 40/30/30")
+    return dict(zip(("de", "en", "shell"), vals, strict=True))
+
+
+def cmd_analyze(a: argparse.Namespace) -> int:
+    from ..engine.analysis import generation_graph
+    from ..engine.reach import build_graph
+
+    vil = Path(a.vil) if a.vil else None
+    mix = _parse_mix(a.mix)
+    report = dict(run_analysis(a.host, mix, vil))
+    if a.graph:
+        m = load_model(a.host, vil)
+        report["generation_graph"] = generation_graph(build_graph(m, _wanted()))
+    out = Path(a.out) if a.out else paths().data / "analysis"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    s: dict[str, int] = report["summary"]  # type: ignore[assignment]
+    print(
+        f"{out / 'report.json'}: {s['error']} Fehler, {s['warn']} Warnungen, {s['info']} Hinweise"
+    )
+    for f in report["findings"]:  # type: ignore[attr-defined]
+        if f["severity"] != "info" or a.verbose:
+            hyp = f" [{f['hypothesis']}]" if f.get("hypothesis") else ""
+            print(f"  {f['severity']:<5}{hyp} {f['message'][:160]}")
+    return 1 if s["error"] else 0
+
+
+def _wanted() -> set[str]:
+    from ..engine.charsets import load_charset
+    from ..engine.frequency import PROFILES, load_freq
+
+    w: set[str] = set()
+    for cid in ("de", "en"):
+        w |= set(load_charset(cid).chars)
+    for pid in PROFILES:
+        w |= {c for c, p in load_freq(pid).chars.items() if p > 1e-6}
+    return w
+
+
 def cmd_serve(a: argparse.Namespace) -> int:
     import uvicorn
 
@@ -128,6 +175,14 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--last", type=int, help="nur die letzten N Sessions")
     sp.add_argument("--chars", action="store_true", help="Statistik pro Zeichen")
     sp.set_defaults(fn=cmd_keybr_stats)
+
+    sp = sub.add_parser("analyze", help="Analyse ausführen, report.json schreiben")
+    layout_args(sp)
+    sp.add_argument("--mix", help="Gewichtung DE/EN/Shell, z. B. 40/30/30")
+    sp.add_argument("--out", help="Zielordner (Standard: data/analysis)")
+    sp.add_argument("--graph", action="store_true", help="Erzeugungsgraph mit ausgeben")
+    sp.add_argument("-v", "--verbose", action="store_true", help="auch Hinweise ausgeben")
+    sp.set_defaults(fn=cmd_analyze)
 
     sp = sub.add_parser("serve", help="Web-App starten")
     sp.add_argument("--bind", default="127.0.0.1")

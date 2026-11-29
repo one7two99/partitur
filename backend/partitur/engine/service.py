@@ -50,3 +50,38 @@ def keybr_store(*, rebuild: bool = False) -> KeybrStore:
     if p.keybr_source.exists():
         build_cache(p.keybr_source, p.keybr_cache, force=rebuild)
     return KeybrStore(p.keybr_cache)
+
+
+def keybr_chars_recent(n: int = 1000) -> list[dict[str, object]] | None:
+    """Zeichenstatistik der letzten n Matrix-Sessions, falls keybr-Daten vorliegen."""
+    from .keybr import Filter, KeybrError
+
+    try:
+        return keybr_store().char_stats(Filter(last_n=n))
+    except KeybrError:
+        return None
+
+
+_ANALYSIS_CACHE: dict[tuple[object, ...], dict[str, object]] = {}
+
+
+def run_analysis(
+    host: str = "us-intl", mix: dict[str, float] | None = None, vil_path: Path | None = None
+) -> dict[str, object]:
+    from .analysis import analyze
+
+    p = vil_path or find_input(paths().input)
+    kb = paths().keybr_source
+    key = (
+        host,
+        tuple(sorted((mix or {}).items())),
+        str(p),
+        p.stat().st_mtime,
+        kb.stat().st_mtime if kb.exists() else None,
+    )
+    if key not in _ANALYSIS_CACHE:
+        if len(_ANALYSIS_CACHE) > 16:
+            _ANALYSIS_CACHE.clear()
+        model = load_model(host, p)
+        _ANALYSIS_CACHE[key] = analyze(model, mix, keybr_chars_recent())
+    return _ANALYSIS_CACHE[key]

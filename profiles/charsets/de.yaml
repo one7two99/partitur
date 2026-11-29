@@ -1,0 +1,13 @@
+# Referenz: alle druckbaren Zeichen einer deutschen Tastatur (QWERTZ, T1),
+# Basis- und Shift-Ebene plus die auf den Tasten aufgedruckten AltGr-Zeichen.
+id: de
+name: Deutsch (QWERTZ-Tastatur)
+groups:
+  Kleinbuchstaben: "abcdefghijklmnopqrstuvwxyz"
+  Großbuchstaben: "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+  Ziffern: "0123456789"
+  Umlaute: "äöüÄÖÜß"
+  Sonderzeichen: "€§°²³µ"
+  Akzente: "^´`"
+  AltGr: "@~\\|{}[]<>"
+  Satzzeichen: " !\"$%&/()=?+*#'-_.:,;"
