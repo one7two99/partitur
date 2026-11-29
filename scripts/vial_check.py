@@ -18,8 +18,13 @@ from pathlib import Path
 from typing import Any
 
 VIAL_GUI_COMMIT = "aef8222a2d0429a183b2ed692d5f9efcfd383f08"
-FILES = ["keycodes/__init__.py", "keycodes/keycodes.py", "keycodes/keycodes_v5.py",
-         "keycodes/keycodes_v6.py", "any_keycode.py"]
+FILES = [
+    "keycodes/__init__.py",
+    "keycodes/keycodes.py",
+    "keycodes/keycodes_v5.py",
+    "keycodes/keycodes_v6.py",
+    "any_keycode.py",
+]
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "data" / "cache" / "vial-gui" / VIAL_GUI_COMMIT
 
@@ -30,12 +35,14 @@ def fetch() -> Path:
         if dst.exists():
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)
-        url = (f"https://raw.githubusercontent.com/vial-kb/vial-gui/{VIAL_GUI_COMMIT}/"
-               f"src/main/python/{f}")
+        url = (
+            f"https://raw.githubusercontent.com/vial-kb/vial-gui/{VIAL_GUI_COMMIT}/"
+            f"src/main/python/{f}"
+        )
         try:
             with urllib.request.urlopen(url, timeout=30) as r:
                 dst.write_bytes(r.read())
-        except Exception:  # noqa: BLE001 – __init__.py existiert upstream evtl. nicht
+        except Exception:
             if f.endswith("__init__.py"):
                 dst.write_text("")
             else:
@@ -78,7 +85,7 @@ def main() -> int:
     for where, kc in items:
         try:
             code = Keycode.deserialize(kc, reraise=True)
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             bad.append((where, kc, f"{type(e).__name__}: {e}"))
             continue
         if code == 0 and kc not in ("KC_NO", "XXXXXXX"):
@@ -87,8 +94,10 @@ def main() -> int:
         back = Keycode.serialize(code)
         if back != kc:
             normalized[kc] = back
-    print(f"{sys.argv[1]}: {len(items)} Keycodes geprüft (vial-gui {VIAL_GUI_COMMIT[:7]}, "
-          f"Protokoll {Keycode.protocol})")
+    print(
+        f"{sys.argv[1]}: {len(items)} Keycodes geprüft (vial-gui {VIAL_GUI_COMMIT[:7]}, "
+        f"Protokoll {Keycode.protocol})"
+    )
     for kc, back in sorted(normalized.items()):
         print(f"  Hinweis: {kc} speichert Vial als {back}")
     for where, kc, why in bad:
