@@ -1,0 +1,73 @@
+# QMK-Settings-IDs (QSID) aus Vial-Exporten -> Klarnamen.
+# Inhaltlich abgeglichen mit vial-gui src/main/resources/base/qmk_settings.json
+# (Stand 2026-11). Eigene Formulierung, keine Kopie der Datei.
+# Felder: group, name, type (integer|boolean|bitfield), unit, bits (nur bitfield)
+
+1:
+  group: Grave Escape
+  name: Grave-Escape-Overrides
+  type: bitfield
+  bits:
+    0: Immer Escape senden, wenn Alt gedrückt ist
+    1: Immer Escape senden, wenn Ctrl gedrückt ist
+    2: Immer Escape senden, wenn GUI gedrückt ist
+    3: Immer Escape senden, wenn Shift gedrückt ist
+2:  {group: Combo, name: Combo Term, type: integer, unit: ms}
+3:
+  group: Auto Shift
+  name: Auto-Shift-Optionen
+  type: bitfield
+  bits:
+    0: Aktiv
+    1: Auch für Modifier
+    2: Sonderzeichen nicht auto-shiften
+    3: Ziffern nicht auto-shiften
+    4: Buchstaben nicht auto-shiften
+    5: Key-Repeat aktiv
+    6: Key-Repeat aus, wenn Timeout überschritten
+4:  {group: Auto Shift, name: Auto Shift Timeout, type: integer, unit: ms}
+5:  {group: One Shot Keys, name: One Shot Tap Toggle, type: integer, unit: Anschläge}
+6:  {group: One Shot Keys, name: One Shot Timeout, type: integer, unit: ms}
+7:  {group: Tap-Hold, name: Tapping Term, type: integer, unit: ms}
+8:
+  group: Tap-Hold
+  name: Tap-Hold-Optionen (alt)
+  type: bitfield
+  bits:
+    0: Permissive Hold
+    1: Ignore Mod Tap Interrupt
+    2: Tapping Force Hold
+    3: Retro Tapping
+9:  {group: Mouse Keys, name: Mouse Delay, type: integer, unit: ms}
+10: {group: Mouse Keys, name: Mouse Interval, type: integer, unit: ms}
+11: {group: Mouse Keys, name: Mouse Move Delta, type: integer, unit: Schritte}
+12: {group: Mouse Keys, name: Mouse Max Speed, type: integer}
+13: {group: Mouse Keys, name: Mouse Time to Max, type: integer}
+14: {group: Mouse Keys, name: Mouse Wheel Delay, type: integer, unit: ms}
+15: {group: Mouse Keys, name: Mouse Wheel Interval, type: integer, unit: ms}
+16: {group: Mouse Keys, name: Mouse Wheel Max Speed, type: integer}
+17: {group: Mouse Keys, name: Mouse Wheel Time to Max, type: integer}
+18: {group: Tap-Hold, name: Tap Code Delay, type: integer, unit: ms}
+19: {group: Tap-Hold, name: Tap Hold Caps Delay, type: integer, unit: ms}
+20: {group: Tap-Hold, name: Tapping Toggle, type: integer, unit: Anschläge}
+21:
+  group: Magic
+  name: Magic-Optionen
+  type: bitfield
+  bits:
+    0: Caps Lock und linkes Ctrl tauschen
+    1: Caps Lock als Ctrl
+    2: Linkes Alt und GUI tauschen
+    3: Rechtes Alt und GUI tauschen
+    4: GUI-Tasten deaktivieren
+    5: "` und Escape tauschen"
+    6: "\\ und Backspace tauschen"
+    7: N-Key-Rollover aktiv
+    8: Linkes Ctrl und GUI tauschen
+    9: Rechtes Ctrl und GUI tauschen
+22: {group: Tap-Hold, name: Permissive Hold, type: boolean}
+23: {group: Tap-Hold, name: Hold On Other Key Press, type: boolean}
+24: {group: Tap-Hold, name: Retro Tapping, type: boolean}
+25: {group: Tap-Hold, name: Quick Tap Term, type: integer, unit: ms}
+26: {group: Tap-Hold, name: Chordal Hold, type: boolean}
+27: {group: Tap-Hold, name: Flow Tap, type: integer, unit: ms}

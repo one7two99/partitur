@@ -1,0 +1,71 @@
+L0
+  q/L11        w/L7         f/L6         p            b            │ j            l            u/L6         y/L7         '†/L11
+  a/Gui        r/Alt        s/Ctl        t/Sft        g            │ m            n/Sft        e/Ctl        i/AltGr      o/Gui
+  z/L8         x/L9         c            d            v            │ k            h            ,            ./L9         //L8
+                                         Space/L4 (TH:L5) Tab/L1       │ Enter/L3     Bksp/L2
+
+L1
+  ·            ·            ·            `†           ·            │ ·            `†           ü/Ü          ·            ·
+  ä/Ä          €            ß            "†/"         ·            │ ·            "†/"         q            x            ö/Ö
+  ·            ·            ·            '†/'         ·            │ ·            '†/'         ~†           ^†           ·
+                                         ·            ·            │ ·            Esc
+
+L2
+  ~†           ?            #            $            ·            │ ·            (/) (DT:))   [/] (DT:])   </> (DT:>)   {/} (DT:})
+  %            +            !/&          */@          ·            │ ·            ,/(          ./)          '†/^         ;
+  ·            :            _            //\          ·            │ ·            ·            ·            ·            ·
+                                         -            =            │ ·            ▽
+
+L3
+  (            7            8            9            ·            │ ·            +            -            *            ·
+  Esc          4            5            6            ·            │ ·            Sft          Ctl          AltGr        Gui
+  )            1            2            3            ·            │ ·            =            ,            .            /
+                                         0            Tab          │ ▽            ·
+
+L4
+  ScrLk        ·            ·            Caps         ·            │ ·            Ctl+←        Ctl+↓        Ctl+↑        Ctl+→
+  Gui          Alt          Ctl          Sft          ·            │ ·            ←            ↓            ↑            →
+  ·            Pause        Ins          Del          ·            │ ·            Home         PgDn         PgUp         End
+                                         ▽            ·            │ Tab          Bksp
+
+L5
+  ·            ·            DF5          ·            ·            │ ·            ·            Btn3         ·            ·
+  Gui          Alt          Ctl          Sft          ·            │ ·            Ms←          Ms↓          Ms↑          Ms→
+  ·            ·            ·            ·            ·            │ ·            Wh←          Wh↓          Wh↑          Wh→
+                                         DF0          Tab          │ Btn2         Btn1
+
+L6
+  F12          F7           F8           F9           ·            │ ·            ·            ·            ·            ·
+  F11          F4           F5           F6           ·            │ ·            Prev         Vol-         Vol+         Next
+  F10          F1           F2           F3           ·            │ ·            ·            Bri-         Bri+         ·
+                                         PrtSc        ·            │ Mute         Play/Stop
+
+L7
+  ·            ·            ·            ·            ·            │ ·            ·            ·            ·            ·
+  ||           2>&1         &&           |/ |         ·            │ ·            //~/ (DT:../) $()←/${}←    !=/==        =>/->
+  ·            ·            `†/` (DT:```) \            ·            │ ·            $?           ~†           ·            ·
+                                         '†           "†           │ Tab          `†
+
+L8
+  ·            Gui+7/Sft+Gui+7 Gui+8/Sft+Gui+8 Gui+9/Sft+Gui+9 ·            │ ·            ·            ·            ·            ·
+  ·            Gui+4/Sft+Gui+4 Gui+5/Sft+Gui+5 Gui+6/Sft+Gui+6 ·            │ ·            Gui+←        Gui+↓        Gui+↑        Gui+→
+  ·            Gui+1/Sft+Gui+1 Gui+2/Sft+Gui+2 Gui+3/Sft+Gui+3 ·            │ ·            Sft+Gui+←    Sft+Gui+↓    Sft+Gui+↑    Sft+Gui+→
+                                         Gui+0/Sft+Gui+0 Sft+Gui+Q    │ Gui+Space    Gui+F
+
+L9
+  ·            ·            ·            ·            ·            │ ·            ·            ·            ·            ·
+  {/} (DT:})   </> (DT:>)   [/] (DT:])   (/) (DT:))   ·            │ ·            (/) (DT:))   [/] (DT:])   </> (DT:>)   {/} (DT:})
+  ·            ·            ·            ·            ·            │ ·            ·            ·            ·            \
+                                         Menu         ·            │ ·            Menu
+
+L10
+  Undo         Cut          Copy         Paste        Again        │ Again        Paste        Copy         Cut          Undo
+  Gui          Alt          Ctl          Sft          Menu         │ Menu         Sft          Ctl          AltGr        Gui
+  Undo         Cut          Copy         Paste        Again        │ Again        Paste        Copy         Cut          Undo
+                                         Btn1         Btn2         │ Btn2         Btn1
+
+L11
+  ·            ·            ·            ·            ·            │ ·            ·            ·            ·            ·
+  ·            ·            Boot         Reboot       ·            │ ·            Reboot       Boot         ·            ·
+  ·            ·            ·            ·            ·            │ ·            ·            ·            ·            ·
+                                         ·            ·            │ ·            ·

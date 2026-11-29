@@ -1,1 +1,18 @@
+# Eingaben, Cache, Ergebnisse (enthält die echte .vil und den keybr-Export)
 /data/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Lokale Umgebung
+.env
+.claude/settings.local.json

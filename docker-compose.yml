@@ -1,0 +1,19 @@
+services:
+  partitur:
+    build: .
+    image: partitur:0.1.0
+    container_name: partitur
+    # Läuft mit der UID/GID des Host-Users, damit Dateien in ./data dir gehören.
+    # Andere IDs bei Bedarf über PARTITUR_UID/PARTITUR_GID (z. B. in .env).
+    user: "${PARTITUR_UID:-1000}:${PARTITUR_GID:-1000}"
+    ports:
+      - "127.0.0.1:8090:8000" # nur lokal erreichbar
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

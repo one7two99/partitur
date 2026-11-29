@@ -1,0 +1,385 @@
+<script lang="ts">
+  import Keyboard from "./lib/Keyboard.svelte";
+  import KeyDetail from "./lib/KeyDetail.svelte";
+  import DataPanel from "./lib/DataPanel.svelte";
+  import { fetchHosts, fetchKeybrSummary, fetchLayout } from "./lib/api";
+  import { LAYER_NAMES, layerHue } from "./lib/format";
+  import type { HostInfo, KeyData, KeybrSummary, Layout } from "./lib/types";
+
+  type View = "grid" | "layer" | "data";
+
+  let hosts = $state<HostInfo[]>([]);
+  let host = $state("us-intl");
+  let layout = $state<Layout | null>(null);
+  let keybr = $state<KeybrSummary | null>(null);
+  let error = $state<string | null>(null);
+  // Ansicht und Layer stehen im URL-Hash (#grid, #layer/7, #data), damit Links funktionieren.
+  function parseHash(): { view: View; layer: number } {
+    const [v, n] = location.hash.replace(/^#/, "").split("/");
+    const view: View = v === "layer" || v === "data" ? v : "grid";
+    return { view, layer: Math.max(0, Math.min(15, Number(n) || 0)) };
+  }
+  const initial = parseHash();
+  let view = $state<View>(initial.view);
+  let current = $state(initial.layer);
+  let selected = $state<KeyData | null>(null);
+  let showEmpty = $state(false);
+
+  const usedLayers = $derived(layout ? layout.layers.filter((l) => !l.empty) : []);
+  const emptyLayers = $derived(layout ? layout.layers.filter((l) => l.empty) : []);
+  const tabLayers = $derived(showEmpty ? (layout?.layers ?? []) : usedLayers);
+
+  async function load() {
+    error = null;
+    try {
+      layout = await fetchLayout(host);
+      if (selected)
+        selected =
+          layout.layers[selected.layer].keys.find(
+            (k) => k.row === selected!.row && k.col === selected!.col,
+          ) ?? null;
+    } catch (e) {
+      error = (e as Error).message;
+    }
+  }
+
+  $effect(() => {
+    fetchHosts()
+      .then((h) => (hosts = h))
+      .catch(() => {});
+    fetchKeybrSummary()
+      .then((s) => (keybr = s))
+      .catch(() => (keybr = null));
+  });
+  $effect(() => {
+    void host;
+    load();
+  });
+
+  $effect(() => {
+    const h = view === "layer" ? `#layer/${current}` : `#${view}`;
+    if (location.hash !== h) history.replaceState(null, "", h);
+  });
+
+  function openLayer(n: number) {
+    current = n;
+    view = "layer";
+    selected = null;
+  }
+</script>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">𝄞</span>
+    <div>
+      <h1>Partitur</h1>
+      <p class="muted small">{layout?.source ?? "…"} · {layout?.keyboard.name ?? ""}</p>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Ansicht">
+    <button class:active={view === "grid"} onclick={() => (view = "grid")}>Alle Layer</button>
+    <button class:active={view === "layer"} onclick={() => (view = "layer")}>Einzeln</button>
+    <button class:active={view === "data"} onclick={() => (view = "data")}>Datei</button>
+  </nav>
+
+  <div class="controls">
+    <label>
+      Host-Layout
+      <select bind:value={host}>
+        {#each hosts as h (h.id)}
+          <option value={h.id}>{h.id} – {h.name}</option>
+        {/each}
+        {#if !hosts.length}<option value="us-intl">us-intl</option>{/if}
+      </select>
+    </label>
+    {#if keybr}
+      <div class="keybr" title="keybr: Sessions gesamt / im Sweep-Filter (en-colemak-dh-matrix)">
+        keybr: {keybr.total_sessions.toLocaleString("de-DE")} Sessions ·
+        {keybr.filtered.sessions.toLocaleString("de-DE")} Matrix · ⌀
+        {keybr.filtered.avg_wpm.toFixed(1)} WPM
+      </div>
+    {/if}
+  </div>
+</header>
+
+<main>
+  {#if error}
+    <div class="error-box">{error}</div>
+  {:else if !layout}
+    <p class="muted">Lade Layout …</p>
+  {:else if view === "grid"}
+    <div class="legend muted small">
+      <span><i class="sw td"></i>Tap-Dance</span>
+      <span><i class="sw lt"></i>Layer-/Mod-Tap</span>
+      <span><i class="dot"></i>Tottaste ({layout.host.xkb})</span>
+      <span><i class="sw trns"></i>transparent</span>
+      <span>unten: Hold · TH = Tap-Hold · DT = Double-Tap</span>
+    </div>
+    <div class="layer-grid">
+      {#each usedLayers as l (l.index)}
+        <button class="layer-card" onclick={() => openLayer(l.index)}>
+          <h2 style="--hue: {layerHue(l.index)}">
+            <span class="chip">L{l.index}</span>
+            {LAYER_NAMES[l.index] ?? ""}
+          </h2>
+          <Keyboard layer={l} phys={layout.keyboard.keys} compact />
+        </button>
+      {/each}
+    </div>
+    <details class="empty-layers">
+      <summary
+        >{emptyLayers.length} leere Layer ({emptyLayers
+          .map((l) => `L${l.index}`)
+          .join(", ")})</summary
+      >
+      <div class="layer-grid">
+        {#each emptyLayers as l (l.index)}
+          <div class="layer-card static">
+            <h2 style="--hue: {layerHue(l.index)}"><span class="chip">L{l.index}</span> leer</h2>
+            <Keyboard layer={l} phys={layout.keyboard.keys} compact />
+          </div>
+        {/each}
+      </div>
+    </details>
+  {:else if view === "layer"}
+    <nav class="layer-tabs" aria-label="Layer">
+      {#each tabLayers as l (l.index)}
+        <button
+          class:active={current === l.index}
+          class:empty={l.empty}
+          style="--hue: {layerHue(l.index)}"
+          onclick={() => {
+            current = l.index;
+            selected = null;
+          }}
+        >
+          L{l.index}
+          <span class="small">{LAYER_NAMES[l.index] ?? (l.empty ? "leer" : "")}</span>
+        </button>
+      {/each}
+      <label class="small muted toggle">
+        <input type="checkbox" bind:checked={showEmpty} /> leere zeigen
+      </label>
+    </nav>
+    <div class="single">
+      <div class="board">
+        <Keyboard
+          layer={layout.layers[current]}
+          phys={layout.keyboard.keys}
+          {selected}
+          onselect={(k) => (selected = k)}
+        />
+      </div>
+      {#if selected}
+        <KeyDetail
+          key={selected}
+          phys={layout.keyboard.keys.find(
+            (p) => p.row === selected!.row && p.col === selected!.col,
+          )}
+        />
+      {:else}
+        <aside class="hint muted">
+          Taste anklicken für Details (alle Tap-Dance-Zustände, Keycode, Finger).
+        </aside>
+      {/if}
+    </div>
+  {:else}
+    <DataPanel {layout} />
+  {/if}
+</main>
+
+<style>
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo {
+    font-size: 2rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+  h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    letter-spacing: 0.02em;
+  }
+  .brand p {
+    margin: 0;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .controls {
+    margin-left: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.85rem;
+  }
+  .controls label {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    color: var(--muted);
+  }
+  .keybr {
+    background: var(--code-bg);
+    padding: 4px 10px;
+    border-radius: 99px;
+  }
+  main {
+    padding: 16px 20px 40px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 12px;
+    align-items: center;
+  }
+  .legend span {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .sw {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 2px solid;
+    display: inline-block;
+  }
+  .sw.td {
+    border-color: var(--td);
+  }
+  .sw.lt {
+    border-color: var(--lt);
+  }
+  .sw.trns {
+    border: 2px dashed var(--key-border);
+    opacity: 0.5;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--dead);
+    display: inline-block;
+  }
+  .layer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
+    gap: 14px;
+  }
+  .layer-card {
+    all: unset;
+    box-sizing: border-box;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px 4px;
+    cursor: pointer;
+  }
+  .layer-card:hover,
+  .layer-card:focus-visible {
+    border-color: var(--accent);
+  }
+  .layer-card.static {
+    cursor: default;
+  }
+  .layer-card h2 {
+    font-size: 0.95rem;
+    margin: 2px 0 4px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .chip,
+  .layer-tabs button {
+    --c: hsl(var(--hue) 65% var(--chip-l));
+  }
+  .chip {
+    background: var(--c);
+    color: var(--chip-fg);
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+  .empty-layers {
+    margin-top: 18px;
+  }
+  .empty-layers summary {
+    cursor: pointer;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .layer-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    align-items: center;
+  }
+  .layer-tabs button {
+    border-left: 4px solid var(--c);
+  }
+  .layer-tabs button.empty {
+    opacity: 0.55;
+  }
+  .toggle {
+    margin-left: 8px;
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .single {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .single {
+      grid-template-columns: 1fr;
+    }
+  }
+  .board {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .hint {
+    padding: 14px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+  .error-box {
+    background: var(--warn-bg);
+    color: var(--error);
+    padding: 12px 16px;
+    border-radius: 8px;
+  }
+  .small {
+    font-size: 0.8rem;
+  }
+</style>

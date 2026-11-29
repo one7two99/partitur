@@ -1,0 +1,69 @@
+# Automatisch erzeugt – nicht von Hand bearbeiten.
+id: us
+name: English (US)
+xkb: us(basic)
+default: false
+level3_key: null
+source: Generiert mit scripts/gen_host_profiles.py aus xkeyboard-config (setxkbmap -print | xkbcomp) und der en_US.UTF-8-Compose-Tabelle.
+levels:
+- base
+- shift
+- altgr
+- shift_altgr
+keys:
+  TLDE: ['`', '~', '`', '~']
+  BKSL: [\, '|', \, '|']
+  LSGT: [<, '>', '|', ¦]
+  SPCE: [' ', ' ', ' ', ' ']
+  AE01: ['1', '!', '1', '!']
+  AE02: ['2', '@', '2', '@']
+  AE03: ['3', '#', '3', '#']
+  AE04: ['4', $, '4', $]
+  AE05: ['5', '%', '5', '%']
+  AE06: ['6', ^, '6', ^]
+  AE07: ['7', '&', '7', '&']
+  AE08: ['8', '*', '8', '*']
+  AE09: ['9', (, '9', (]
+  AE10: ['0', ), '0', )]
+  AE11: ['-', _, '-', _]
+  AE12: ['=', +, '=', +]
+  AD01: [q, Q, q, Q]
+  AD02: [w, W, w, W]
+  AD03: [e, E, e, E]
+  AD04: [r, R, r, R]
+  AD05: [t, T, t, T]
+  AD06: [y, Y, y, Y]
+  AD07: [u, U, u, U]
+  AD08: [i, I, i, I]
+  AD09: [o, O, o, O]
+  AD10: [p, P, p, P]
+  AD11: ['[', '{', '[', '{']
+  AD12: [']', '}', ']', '}']
+  AC01: [a, A, a, A]
+  AC02: [s, S, s, S]
+  AC03: [d, D, d, D]
+  AC04: [f, F, f, F]
+  AC05: [g, G, g, G]
+  AC06: [h, H, h, H]
+  AC07: [j, J, j, J]
+  AC08: [k, K, k, K]
+  AC09: [l, L, l, L]
+  AC10: [;, ':', ;, ':']
+  AC11: ['''', '"', '''', '"']
+  AB01: [z, Z, z, Z]
+  AB02: [x, X, x, X]
+  AB03: [c, C, c, C]
+  AB04: [v, V, v, V]
+  AB05: [b, B, b, B]
+  AB06: [n, N, n, N]
+  AB07: [m, M, m, M]
+  AB08: [',', <, ',', <]
+  AB09: [., '>', ., '>']
+  AB10: [/, '?', /, '?']
+  KPDV: [/, /, /, /]
+  KPMU: ['*', '*', '*', '*']
+  KPSU: ['-', '-', '-', '-']
+  KPAD: [+, +, +, +]
+  KPDL: [null, ., null, .]
+  KPEQ: ['=', '=', '=', '=']
+dead_keys: {}

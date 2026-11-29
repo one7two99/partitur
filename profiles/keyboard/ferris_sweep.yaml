@@ -1,0 +1,71 @@
+# Physisches Modell des Ferris Sweep (34 Tasten).
+# Abgeleitet aus der Cadence-.vil und abgeglichen mit der Vial-Definition
+# vial-qmk keyboards/ferris/sweep/keymaps/vial/vial.json (Matrix 8×5,
+# Spaltenversatz und Spaltenreihenfolge identisch).
+#
+# Matrix: Zeilen 0–3 links, 4–7 rechts; 0/4 oben, 1/5 Home-Row, 2/6 unten, 3/7 Daumen.
+# Links: Spalte 0 = Pinky (außen) … 4 = Zeigefinger innen.
+# Rechts: Spalte 0 = Zeigefinger innen … 4 = Pinky (außen).
+# Daumen links: 0 = außen (Space), 1 = innen (Tab); rechts: 0 = innen (Enter), 1 = außen (Bksp).
+#
+# Koordinaten: Tastenmittelpunkt in Tasteneinheiten (u), y wächst nach unten,
+# rot in Grad im Uhrzeigersinn um den Mittelpunkt.
+
+id: ferris_sweep
+name: Ferris Sweep
+matrix: {rows: 8, cols: 5}
+
+keys:
+  # --- linke Hälfte ---------------------------------------------------------
+  - {matrix: [0, 0], x: 0.5,  y: 1.75, hand: L, finger: pinky,  row: top,    column: pinky}
+  - {matrix: [0, 1], x: 1.5,  y: 1.0,  hand: L, finger: ring,   row: top,    column: ring}
+  - {matrix: [0, 2], x: 2.5,  y: 0.5,  hand: L, finger: middle, row: top,    column: middle}
+  - {matrix: [0, 3], x: 3.5,  y: 1.0,  hand: L, finger: index,  row: top,    column: index}
+  - {matrix: [0, 4], x: 4.5,  y: 1.25, hand: L, finger: index,  row: top,    column: index_inner}
+  - {matrix: [1, 0], x: 0.5,  y: 2.75, hand: L, finger: pinky,  row: home,   column: pinky}
+  - {matrix: [1, 1], x: 1.5,  y: 2.0,  hand: L, finger: ring,   row: home,   column: ring}
+  - {matrix: [1, 2], x: 2.5,  y: 1.5,  hand: L, finger: middle, row: home,   column: middle}
+  - {matrix: [1, 3], x: 3.5,  y: 2.0,  hand: L, finger: index,  row: home,   column: index}
+  - {matrix: [1, 4], x: 4.5,  y: 2.25, hand: L, finger: index,  row: home,   column: index_inner}
+  - {matrix: [2, 0], x: 0.5,  y: 3.75, hand: L, finger: pinky,  row: bottom, column: pinky}
+  - {matrix: [2, 1], x: 1.5,  y: 3.0,  hand: L, finger: ring,   row: bottom, column: ring}
+  - {matrix: [2, 2], x: 2.5,  y: 2.5,  hand: L, finger: middle, row: bottom, column: middle}
+  - {matrix: [2, 3], x: 3.5,  y: 3.0,  hand: L, finger: index,  row: bottom, column: index}
+  - {matrix: [2, 4], x: 4.5,  y: 3.25, hand: L, finger: index,  row: bottom, column: index_inner}
+  - {matrix: [3, 0], x: 3.9,  y: 4.45, rot: 15, hand: L, finger: thumb, row: thumb, column: thumb_outer}
+  - {matrix: [3, 1], x: 5.0,  y: 4.85, rot: 30, hand: L, finger: thumb, row: thumb, column: thumb_inner}
+  # --- rechte Hälfte --------------------------------------------------------
+  - {matrix: [4, 0], x: 7.25,  y: 1.25, hand: R, finger: index,  row: top,    column: index_inner}
+  - {matrix: [4, 1], x: 8.25,  y: 1.0,  hand: R, finger: index,  row: top,    column: index}
+  - {matrix: [4, 2], x: 9.25,  y: 0.5,  hand: R, finger: middle, row: top,    column: middle}
+  - {matrix: [4, 3], x: 10.25, y: 1.0,  hand: R, finger: ring,   row: top,    column: ring}
+  - {matrix: [4, 4], x: 11.25, y: 1.75, hand: R, finger: pinky,  row: top,    column: pinky}
+  - {matrix: [5, 0], x: 7.25,  y: 2.25, hand: R, finger: index,  row: home,   column: index_inner}
+  - {matrix: [5, 1], x: 8.25,  y: 2.0,  hand: R, finger: index,  row: home,   column: index}
+  - {matrix: [5, 2], x: 9.25,  y: 1.5,  hand: R, finger: middle, row: home,   column: middle}
+  - {matrix: [5, 3], x: 10.25, y: 2.0,  hand: R, finger: ring,   row: home,   column: ring}
+  - {matrix: [5, 4], x: 11.25, y: 2.75, hand: R, finger: pinky,  row: home,   column: pinky}
+  - {matrix: [6, 0], x: 7.25,  y: 3.25, hand: R, finger: index,  row: bottom, column: index_inner}
+  - {matrix: [6, 1], x: 8.25,  y: 3.0,  hand: R, finger: index,  row: bottom, column: index}
+  - {matrix: [6, 2], x: 9.25,  y: 2.5,  hand: R, finger: middle, row: bottom, column: middle}
+  - {matrix: [6, 3], x: 10.25, y: 3.0,  hand: R, finger: ring,   row: bottom, column: ring}
+  - {matrix: [6, 4], x: 11.25, y: 3.75, hand: R, finger: pinky,  row: bottom, column: pinky}
+  - {matrix: [7, 0], x: 6.75,  y: 4.85, rot: -30, hand: R, finger: thumb, row: thumb, column: thumb_inner}
+  - {matrix: [7, 1], x: 7.85,  y: 4.45, rot: -15, hand: R, finger: thumb, row: thumb, column: thumb_outer}
+
+# Effort-Grid: Grundkosten eines Tastenanschlags je Position (niedriger = besser).
+# Home-Row-Zeigefinger = 1.0. Wird in Phase 2 von der Kostenfunktion genutzt.
+effort:
+  tap:
+    #            pinky ring middle index index_inner
+    top:    {pinky: 3.0, ring: 2.0, middle: 1.6, index: 1.8, index_inner: 2.8}
+    home:   {pinky: 1.6, ring: 1.3, middle: 1.1, index: 1.0, index_inner: 2.0}
+    bottom: {pinky: 2.6, ring: 2.2, middle: 1.8, index: 1.5, index_inner: 2.6}
+    thumb:  {thumb_outer: 1.2, thumb_inner: 1.0}
+  # Aufschlag, wenn die Taste als Layer-/Modifier-Trigger gehalten wird
+  hold:
+    thumb: 0.5
+    index: 1.0
+    middle: 1.2
+    ring: 1.5
+    pinky: 2.0

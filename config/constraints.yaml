@@ -1,0 +1,35 @@
+# Bewusste Designentscheidungen (Work-Order 5.7).
+# Einträge werden von der Analyse nicht als Fehler gewertet.
+# locked: true  -> Optimierungsvorschläge dürfen den Eintrag nicht ändern.
+# Alle Kandidaten sind vorerst ungesperrt, bis Philipp entscheidet.
+
+constraints:
+  - id: base-colemak-dh
+    title: Buchstaben des Basis-Layers = Colemak-DH, ' rechts oben außen
+    locked: false
+    scope: {layer: 0}
+
+  - id: hrm-order
+    title: Home-Row-Mods GUI/Alt/Ctrl/Shift von außen nach innen, gespiegelt (A/R/S/T, O/I/E/N)
+    locked: false
+    scope: {layer: 0, rows: [1, 5]}
+
+  - id: symmetric-layer-triggers
+    title: Layer-Trigger symmetrisch – L6 F/U, L7 W/Y, L8 Z//, L9 X/., L11 Q/' (500 ms)
+    locked: false
+    scope: {layer: 0}
+
+  - id: thumbs
+    title: Daumen links Space (außen)/Tab (innen), rechts Enter (innen)/Bksp (außen); Holds L4/L1/L3/L2
+    locked: false
+    scope: {layer: 0, rows: [3, 7]}
+
+  - id: umlauts-l1
+    title: Umlaute mnemonisch auf L1 (ä/A, ß/S, ü/U, ö/O), Großbuchstaben per Hold
+    locked: false
+    scope: {layer: 1}
+
+  - id: bootloader-l11
+    title: Bootloader-Zugang nur über L11 mit 500 ms Hold
+    locked: false
+    scope: {layer: 11}
