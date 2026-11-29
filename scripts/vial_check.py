@@ -15,7 +15,7 @@ import json
 import sys
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 VIAL_GUI_COMMIT = "aef8222a2d0429a183b2ed692d5f9efcfd383f08"
 FILES = [
@@ -75,10 +75,27 @@ def main() -> int:
         print(__doc__)
         return 2
     sys.path.insert(0, str(fetch()))
-    from keycodes.keycodes import Keycode  # type: ignore[import-not-found]
+    from keycodes.keycodes import (  # type: ignore[import-not-found]
+        Keycode,
+        recreate_keyboard_keycodes,
+    )
 
     vil = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    Keycode.protocol = vil.get("vial_protocol", 6)
+
+    class KeyboardStub:
+        """Was vial-gui beim Verbinden vom Keyboard erfährt – hier aus der .vil abgeleitet."""
+
+        vial_protocol = vil.get("vial_protocol", 6)
+        layers = len(vil["layout"])
+        macro_count = len(vil.get("macro", []))
+        tap_dance_count = len(vil.get("tap_dance", []))
+        custom_keycodes = None
+        midi = None
+        # Cadence-Firmware (rules.mk): REPEAT_KEY ja, CAPS_WORD/LAYER_LOCK nein
+        supported_features: ClassVar[set[str]] = {"repeat_key"}
+
+    # Wie in vial-gui nach dem Verbinden: Layer-, Macro- und Tap-Dance-Keycodes erzeugen
+    recreate_keyboard_keycodes(KeyboardStub())
     bad = []
     normalized = {}
     items = keycodes_of(vil)
@@ -96,7 +113,8 @@ def main() -> int:
             normalized[kc] = back
     print(
         f"{sys.argv[1]}: {len(items)} Keycodes geprüft (vial-gui {VIAL_GUI_COMMIT[:7]}, "
-        f"Protokoll {Keycode.protocol})"
+        f"Protokoll {Keycode.protocol}, {KeyboardStub.layers} Layer, "
+        f"{KeyboardStub.macro_count} Macros, {KeyboardStub.tap_dance_count} Tap-Dances)"
     )
     for kc, back in sorted(normalized.items()):
         print(f"  Hinweis: {kc} speichert Vial als {back}")
