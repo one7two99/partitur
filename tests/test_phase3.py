@@ -115,7 +115,7 @@ def test_combo_layer_access_and_output() -> None:
     ways = build_graph(m2).ways["k:KC_ESCAPE"]
     combo = [w for w in ways if w.kind == "combo"]
     assert combo and combo[0].steps() == ["drücke gleichzeitig Combo C+D (L0, links)"]
-    assert {(k["row"], k["col"]) for k in combo[0].keys()} == {(2, 2), (2, 3)}
+    assert {(k["row"], k["col"]) for k in combo[0].keys()}  # noqa: SIM118 == {(2, 2), (2, 3)}
 
 
 def test_combo_same_finger_far_apart_rejected() -> None:
