@@ -87,6 +87,8 @@
   let csec = $state<CSec>("de");
   let onlyProblems = $state(false);
   let openItem = $state<string | null>(null);
+  let wayIdx = $state(0);
+  const INLINE_ALTS = 2;
   const STATUS_LABEL = { covered: "bequem", cumbersome: "umständlich", missing: "fehlt" };
   const section = $derived<CompletenessSection | null>(report ? report.completeness[csec] : null);
   const items = $derived(
@@ -236,44 +238,77 @@
       (Home-Row-Zeigefinger-Tap = 1.0)
     </p>
     <table class="comp">
-      <thead
-        ><tr
-          ><th></th><th>Gruppe</th><th>Status</th><th class="num">Kosten</th><th>Günstigster Weg</th
-          ></tr
-        ></thead
-      >
+      <thead>
+        <tr>
+          <th></th><th>Gruppe</th><th>Status</th><th class="num">Kosten</th>
+          <th class="num" title="Anzahl verschiedener Wege (Layer-Zugang, Taste, Zustand)">Wege</th>
+          <th>Wege (günstigster zuerst)</th>
+        </tr>
+      </thead>
       <tbody>
         {#each items as i (itemName(i) + i.group)}
           {@const key = itemName(i) + i.group}
+          {@const alts = i.alternatives ?? []}
+          {@const shown = alts.slice(0, INLINE_ALTS)}
+          {@const more = (i.ways_total ?? 0) - 1 - shown.length}
           <tr
             class="st-{i.status}"
             class:open={openItem === key}
-            onclick={() => (openItem = openItem === key ? null : key)}
+            onclick={() => {
+              openItem = openItem === key ? null : key;
+              wayIdx = 0;
+            }}
           >
             <td class="ch"><code>{itemName(i)}</code></td>
             <td class="muted small">{i.group}</td>
             <td><span class="status">{STATUS_LABEL[i.status]}</span></td>
             <td class="num">{i.best ? i.best.cost.toFixed(1) : "–"}</td>
+            <td class="num">{i.ways_total ?? (i.best ? 1 : 0)}</td>
             <td class="small">
               {#if i.best}
-                {i.best.steps.join(" · ")}
-                {#if i.best.flags.includes("tottaste")}<span class="flag">Tottaste</span>{/if}
+                <div>
+                  {i.best.steps.join(" · ")}
+                  {#if i.best.flags.includes("tottaste")}<span class="flag">Tottaste</span>{/if}
+                </div>
+                {#each shown as a, n (n)}
+                  <div class="alt">
+                    oder {a.steps.join(" · ")} <span class="muted">({a.cost.toFixed(1)})</span>
+                    {#if a.flags.includes("tottaste")}<span class="flag">Tottaste</span>{/if}
+                  </div>
+                {/each}
+                {#if more > 0}<div class="alt muted">+ {more} weitere</div>{/if}
               {:else}<span class="err-text">kein Weg</span>{/if}
             </td>
           </tr>
           {#if openItem === key && i.best}
+            {@const ways = [i.best, ...alts]}
+            {@const w = ways[Math.min(wayIdx, ways.length - 1)]}
             <tr class="detail-row">
-              <td colspan="5">
-                <LayerHighlights {layout} keys={i.best.keys} />
+              <td colspan="6">
+                {#if ways.length > 1}
+                  <div class="waytabs">
+                    {#each ways as a, n (n)}
+                      <button
+                        class:active={n === wayIdx}
+                        onclick={(e) => {
+                          e.stopPropagation();
+                          wayIdx = n;
+                        }}>{n === 0 ? "günstigster" : `Weg ${n + 1}`} ({a.cost.toFixed(1)})</button
+                      >
+                    {/each}
+                    {#if (i.ways_total ?? 0) > ways.length}
+                      <span class="muted small"
+                        >{(i.ways_total ?? 0) - ways.length} teurere nicht aufgeführt</span
+                      >
+                    {/if}
+                  </div>
+                {/if}
+                <p class="small">{w.steps.join(" · ")}</p>
+                <LayerHighlights {layout} keys={w.keys} />
                 <p class="small muted">
-                  Kosten: {Object.entries(i.best.breakdown)
+                  Kosten {w.cost.toFixed(2)}: {Object.entries(w.breakdown)
                     .map(([k, v]) => `${k} ${v}`)
                     .join(" + ")}
-                  {#if i.alternatives?.length}
-                    · Alternativen: {i.alternatives
-                      .map((a) => `${a.steps.join(" · ")} (${a.cost})`)
-                      .join(" | ")}
-                  {/if}
                 </p>
                 <p class="legend small">
                   <span class="lg trigger">Layer-Trigger</span><span class="lg mod">Modifier</span
@@ -285,6 +320,10 @@
         {/each}
       </tbody>
     </table>
+    <p class="muted small">
+      Wege = verschiedene Kombinationen aus Layer-Zugang, Taste und Tap-Dance-Zustand. Gibt es für
+      einen Modifier mehrere Quellen (z. B. Shift über T oder N), zählt die günstigste.
+    </p>
   {:else if tab === "metrics"}
     <p class="muted small">
       Gewichtung: {Object.entries(report.mix)
@@ -539,6 +578,21 @@
     border-radius: 99px;
     padding: 0 6px;
     margin-left: 4px;
+  }
+  .alt {
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .waytabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .waytabs button {
+    padding: 2px 9px;
+    font-size: 0.8rem;
   }
   .detail-row td {
     background: var(--bg);

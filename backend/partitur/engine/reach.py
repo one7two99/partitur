@@ -169,6 +169,7 @@ class KeyRef:
     col: int
     state: str
     label: str
+    hand: str = ""  # L | R
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -226,7 +227,8 @@ class Way:
             "double_tap": "doppeltippe",
             "tap_hold": "tippe+halte",
         }[self.final.state]
-        out.append(f"{state} {self.final.label} (L{self.final.layer})")
+        hand = {"L": ", links", "R": ", rechts"}.get(self.final.hand, "")
+        out.append(f"{state} {self.final.label} (L{self.final.layer}{hand})")
         out += list(self.steps_after)
         return out
 
@@ -276,6 +278,10 @@ class Graph:
     access: dict[int, list[AccessPath]]
     ways: dict[str, list[Way]]
     space_cost: float
+    totals: dict[str, int] = field(default_factory=dict)  # Anzahl Wege vor dem Kürzen
+
+    def total(self, target: str) -> int:
+        return self.totals.get(target, len(self.ways.get(target, [])))
 
     def best(self, target: str) -> Way | None:
         ws = self.ways.get(target)
@@ -528,6 +534,7 @@ class _Builder:
             pk.col,
             state,
             self.key_label(pk.pos) if kv.layer == 0 else (base_out.label or self.key_label(pk.pos)),
+            pk.hand,
         )
         base_final = self.kb.tap_effort(pk) + STATE_EXTRA[state]
         for combo in MOD_COMBOS if mod_capable else ((),):
@@ -566,6 +573,13 @@ class _Builder:
                 )
             else:
                 out = base_out
+            # Wirkungslose Modifier aussortieren (z. B. AltGr+B = b unter us-intl):
+            # Ergibt eine Teilmenge der Modifier dieselbe Ausgabe, ist der Weg redundant.
+            if combo and any(
+                self._canon_out(action, sub) == (out.kind, out.text, out.label)
+                for sub in _subcombos(combo)
+            ):
+                continue
             held_keys = [*(t.pos for t in p.held), *(c.pos for c in chosen)]
             same_hand = sum(1 for hp in held_keys if self.phys[hp].hand == pk.hand) * SAME_HAND
             chord = CHORD_EXTRA * max(0, len(held_keys) - 1)
@@ -602,6 +616,19 @@ class _Builder:
             for t in self.output_targets(out, combo):
                 flags = ["unsicher"] if out.uncertain else []
                 self.add(Way(t, out, p, tuple(chosen), final, cost, dict(breakdown), flags=flags))
+
+    def _canon_out(self, action: Action, combo: tuple[str, ...]) -> tuple[str, str, str]:
+        """Ausgabe mit kanonischen Modifiern für eine logische Kombination."""
+        canon = {
+            "shift": "LSFT",
+            "ctrl": "LCTL",
+            "alt": "LALT",
+            "gui": "LGUI",
+            "altgr": self.level3 or "RALT",
+        }
+        inner = action.tap if isinstance(action, LayerTap | ModTap) else action
+        o = describe(inner, self.host, frozenset(canon[c] for c in combo), self.m.vil.macros)
+        return (o.kind, o.text, o.label)
 
     def build_compose(self, dead_ways: list[Way], wanted: set[str]) -> None:
         best_dead: dict[str, Way] = {}
@@ -661,10 +688,17 @@ def build_graph(model: LayoutModel, wanted_chars: Iterable[str] = ()) -> Graph:
     dead_ways = b.build_direct(access, space_cost)
     wanted = {char_target(c) for c in wanted_chars}
     b.build_compose(dead_ways, wanted)
-    for lst in b.ways.values():
+    totals = {}
+    for t, lst in b.ways.items():
         lst.sort(key=lambda w: (w.cost, w.held_count))
+        totals[t] = len(lst)
         del lst[MAX_WAYS:]
-    return Graph(model, access, b.ways, space_cost)
+    return Graph(model, access, b.ways, space_cost, totals)
+
+
+def _subcombos(combo: tuple[str, ...]) -> list[tuple[str, ...]]:
+    """Alle echten Teilmengen, die genau einen Modifier weglassen."""
+    return [tuple(c for c in combo if c != m) for m in combo]
 
 
 def is_plain(action: Action) -> bool:

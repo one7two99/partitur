@@ -13,6 +13,7 @@ from .model import LayoutModel
 from .reach import Graph, Way, build_graph, char_target, key_target, mod_target, shortcut_target
 
 TARGET_SETS = ("de", "en")
+MAX_ALTERNATIVES = 5
 B6_CHARS = "€§°²³µ"
 WHITESPACE = {"\n", "\t", " "}
 
@@ -43,7 +44,8 @@ def completeness(g: Graph) -> dict[str, Any]:
                     "group": cs.group_of(c),
                     "status": _status(w),
                     "best": _way_summary(w),
-                    "alternatives": [x.to_json() for x in g.ways.get(char_target(c), [])[1:3]],
+                    "ways_total": g.total(char_target(c)),
+                    "alternatives": [x.to_json() for x in g.ways.get(char_target(c), [])[1:]],
                 }
             )
         out[cid] = {"name": cs.name, "items": items, **_counts(items)}
@@ -51,10 +53,13 @@ def completeness(g: Graph) -> dict[str, Any]:
     fitems = []
     for f in load_functions():
         cands: list[Way] = []
-        for k in f.get("keys", []):
-            cands += g.ways.get(key_target(k), [])
-        for m in f.get("mods", []):
-            cands += g.ways.get(mod_target(m), [])
+        total = 0
+        targets = [key_target(k) for k in f.get("keys", [])] + [
+            mod_target(m) for m in f.get("mods", [])
+        ]
+        for t in targets:
+            cands += g.ways.get(t, [])
+            total += g.total(t)
         cands.sort(key=lambda w: w.cost)
         w = cands[0] if cands else None
         fitems.append(
@@ -64,19 +69,24 @@ def completeness(g: Graph) -> dict[str, Any]:
                 "group": f["group"],
                 "status": _status(w),
                 "best": _way_summary(w),
+                "ways_total": total,
+                "alternatives": [x.to_json() for x in cands[1 : MAX_ALTERNATIVES + 1]],
             }
         )
     out["functions"] = {"name": "Funktionen", "items": fitems, **_counts(fitems)}
 
     sitems = []
     for s in load_shortcuts():
-        w = g.best(shortcut_target(s["mods"], s["key"]))
+        st = shortcut_target(s["mods"], s["key"])
+        w = g.best(st)
         sitems.append(
             {
                 "label": s["label"],
                 "group": s["group"],
                 "status": _status(w),
                 "best": _way_summary(w),
+                "ways_total": g.total(st),
+                "alternatives": [x.to_json() for x in g.ways.get(st, [])[1:]],
             }
         )
     out["shortcuts"] = {"name": "Shortcuts", "items": sitems, **_counts(sitems)}

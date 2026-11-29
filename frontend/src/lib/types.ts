@@ -174,6 +174,7 @@ export interface CompletenessItem {
   group: string;
   status: CoverageStatus;
   best: Way | null;
+  ways_total?: number;
   alternatives?: Way[];
 }
 
