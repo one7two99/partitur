@@ -60,8 +60,11 @@
     return out;
   }
   const currentTriggers = $derived(triggersFor(current));
-  const triggerMap = $derived(
-    Object.fromEntries(currentTriggers.map((t) => [`${t.row},${t.col}`, t])),
+  const toMap = (ts: Trig[]) => Object.fromEntries(ts.map((t) => [`${t.row},${t.col}`, t]));
+  const triggerMap = $derived(toMap(currentTriggers));
+  // Für die Übersicht: Trigger aller Layer
+  const allTriggerMaps = $derived(
+    layout ? layout.layers.map((l) => toMap(triggersFor(l.index))) : [],
   );
 
   const usedLayers = $derived(layout ? layout.layers.filter((l) => !l.empty) : []);
@@ -155,6 +158,7 @@
       <span><i class="sw lt"></i>Layer-/Mod-Tap</span>
       <span><i class="dot"></i>Tottaste ({layout.host.xkb})</span>
       <span><i class="sw trns"></i>transparent</span>
+      <span><i class="sw trig"></i>zum Aktivieren gedrückt</span>
       <span>unten: Hold · TH = Tap-Hold · DT = Double-Tap</span>
     </div>
     <div class="layer-grid">
@@ -164,7 +168,12 @@
             <span class="chip">L{l.index}</span>
             {LAYER_NAMES[l.index] ?? ""}
           </h2>
-          <Keyboard layer={l} phys={layout.keyboard.keys} compact />
+          <Keyboard
+            layer={l}
+            phys={layout.keyboard.keys}
+            compact
+            triggers={allTriggerMaps[l.index]}
+          />
         </button>
       {/each}
     </div>
@@ -329,6 +338,10 @@
   }
   .sw.lt {
     border-color: var(--lt);
+  }
+  .sw.trig {
+    border-color: var(--hl-trigger);
+    background: var(--hl-trigger-bg);
   }
   .sw.trns {
     border: 2px dashed var(--key-border);
