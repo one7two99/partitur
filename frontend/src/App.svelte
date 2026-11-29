@@ -29,7 +29,8 @@
   // Tasten, die den Layer `n` aktivieren (MO/LT/Tap-Dance-Hold/Tap-Hold/DF …)
   type Trig = { label: string; mode: string; src: number; row: number; col: number };
   function triggersFor(n: number): Trig[] {
-    if (!layout) return [];
+    // L0 ist der Default-Layer: immer aktiv, kein Trigger (DF(0) auf L5 ist nur der Rückweg)
+    if (!layout || n === 0) return [];
     const out: Trig[] = [];
     for (const l of layout.layers) {
       for (const k of l.keys) {
